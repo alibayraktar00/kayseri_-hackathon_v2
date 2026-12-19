@@ -8,6 +8,7 @@ import { startVerifier } from "./ai/verifier";
 import { BadRequest, saveReport } from "./reports";
 import { loadState, UPLOAD_DIR } from "./persist";
 import { store } from "./store";
+import { mountCache } from "./cache";
 import { isOpen, taskDetailJson } from "./views";
 
 export const app = express();
@@ -65,6 +66,9 @@ app.post("/reports", upload.single("photo"), (req, res) => {
 });
 
 // --- Hata yakalayici (multer boyut hatasi dahil) ---
+// x402 onbellek satisi (GET /now/...)
+mountCache(app);
+
 app.use((err: Error & { code?: string }, _req: Request, res: Response, _next: NextFunction) => {
   if (err.code === "LIMIT_FILE_SIZE") return fail(res, 413, "photo_too_large", "Fotograf en fazla 8 MB olabilir");
   console.error("[http]", err);

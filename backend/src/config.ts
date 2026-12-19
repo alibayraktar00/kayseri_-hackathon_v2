@@ -57,6 +57,9 @@ export const cfg = {
   facilitatorUrl: env("X402_FACILITATOR_URL", "https://x402-facilitator.molandak.org"),
   x402Network: env("X402_NETWORK", "eip155:10143"),
   cachePrice: BigInt(env("CACHE_PRICE", "5000")), // 0,005 USDC
+  /** x402 odemesi her zaman Monad testnet USDC ile (kontrat anvil'de olsa bile). Rehber + zincirde dogrulandi. */
+  x402Asset: (env("X402_USDC_ADDRESS", "0x534b2f3A21130d7a60830c2Df862319e593943A3")) as `0x${string}`,
+  x402RpcUrl: env("X402_RPC_URL", "https://testnet-rpc.monad.xyz"),
   cacheTtlSeconds: Number(env("CACHE_TTL_SECONDS", "900")),
 
   // AI

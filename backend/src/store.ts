@@ -76,6 +76,7 @@ export interface PaymentRec {
   gasUsed?: bigint;
   effectiveGasPrice?: bigint;
   at: number;
+  payTo?: string;                    // x402: odemeyi alan tanik
 }
 
 const reportKey = (taskId: number, witness: string) => `${taskId}:${witness.toLowerCase()}`;

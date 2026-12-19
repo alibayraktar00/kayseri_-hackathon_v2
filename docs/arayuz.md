@@ -212,14 +212,18 @@ Sonra **web**, tanık cüzdanıyla `submitReport(taskId, contentHash)` çağır�
 ]
 ```
 
+Vitrinde sadece onaylı, AI özeti olan ve süresi (`submittedAt + 900 sn`) dolmamış raporlar var; tanık başına en tazesi. Bilinmeyen konum: `404 location_not_found`.
+
 **`GET /now/:locationSlug/:witness`** (x402 korumalı)
-- Ödemesiz istek: `402 Payment Required` (x402 ödeme bilgisi, `payTo` = tanığın adresi)
+- Satılık taze rapor yoksa ödeme istenmeden `404 cache_not_found` (geçersiz adres: `400 invalid_field`).
+- Ödemesiz istek: `402 Payment Required`, `PAYMENT-REQUIRED` başlığında x402 ödeme bilgisi: ağ `eip155:10143`, `amount` `"5000"`, testnet USDC, `payTo` = tanığın adresi.
 - Ödemeli istek:
 ```json
-{ "locationSlug": "erciyes-otopark", "witness": "0xhacer...", "summary": "Otopark yaklaşık %80 dolu",
-  "photoUrl": "...", "submittedAt": 1797669400, "contentHash": "0x...",
-  "verifyTxHash": "0x...", "paymentTxHash": "0x...", "finalityMs": 610 }
+{ "locationSlug": "erciyes-otopark", "witness": "0xhacer...", "witnessName": "Hacer Hanım",
+  "summary": "Otopark yaklaşık %80 dolu", "photoUrl": "...", "submittedAt": 1797669400,
+  "contentHash": "0x...", "verifyTxHash": "0x..." }
 ```
+- Ödeme tx hash'i gövdede **değil**: x402, ödemeyi cevap gövdesi hazırlandıktan sonra zincire yazar. Hash `PAYMENT-RESPONSE` başlığında gelir (base64 JSON, alan `transaction`). Alıcı backend'in kendisi (agent) olduğu için web bunu `/ask` cevabındaki `plan[].paymentTxHash` ve `finalityMs` alanlarından okur.
 
 ### Video için ölçümler
 
