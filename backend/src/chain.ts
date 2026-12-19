@@ -119,7 +119,8 @@ function isAlreadyKnown(e: unknown): boolean {
   return /already known|already imported|known transaction|nonce too low/.test(errText(e));
 }
 
-const SEND_ATTEMPTS = 7; // sleep() asagida, indeksleyicinin yaninda tanimli
+const SEND_ATTEMPTS = 7;
+const RECEIPT_TIMEOUT_MS = 30_000; // sleep() asagida, indeksleyicinin yaninda tanimli
 
 /** 429'da ussel bekleyerek yeniden dener; diger hatalari oldugu gibi firlatir. */
 async function retryOn429<T>(label: string, fn: () => Promise<T>): Promise<T> {
@@ -158,7 +159,8 @@ export async function writeTimed(
 
     // Ayni imzali islem (ayni nonce) tekrar gonderilir: cift harcama olmaz.
     const finish = async (hash: Hex, sync: boolean, receipt?: TransactionReceipt): Promise<SentTx> => {
-      const r = receipt ?? (await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 100 }));
+      // Sure siniri sart: dusen bir islemin makbuzu sonsuza kadar beklenirse cuzdanin islem sirasi kilitlenir
+      const r = receipt ?? (await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 200, timeout: RECEIPT_TIMEOUT_MS }));
       const finalityMs = Math.round(performance.now() - t0);
       if (r.status !== "success") throw new Error(`islem revert etti: ${hash}`);
       return { hash, receipt: r, finalityMs, sync };
