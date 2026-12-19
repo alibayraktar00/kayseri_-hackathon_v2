@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPublicClient, http } from "viem";
-import { monadTestnet } from "viem/chains";
+import { publicClient as chainClient } from "./chain";
 import { BLOCK_MS, config } from "./config";
 import { mockBlock } from "./mock";
 
@@ -32,10 +31,7 @@ export function usePoll<T>(fn: () => Promise<T>, ms = 1000, enabled = true) {
   return { data, error, refresh };
 }
 
-const publicClient =
-  !config.useMock && config.rpcUrl
-    ? createPublicClient({ chain: monadTestnet, transport: http(config.rpcUrl) })
-    : null;
+const publicClient = config.useMock ? null : chainClient;
 
 /** Güncel blok numarası. Ödül sayacı bunu kullanır. */
 export function useBlock(): number | null {

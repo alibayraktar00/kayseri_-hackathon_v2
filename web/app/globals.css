@@ -36,6 +36,10 @@ h2 { font-size: 18px; margin: 28px 0 12px; }
 .nav-right { margin-left: auto; display: flex; gap: 8px; }
 .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .pill.warn { color: var(--wait); border-color: #5a4a12; }
+.pill.bad { color: var(--bad); border-color: #4a1d1d; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.small-btn { padding: 6px 14px; font-size: 13px; }
+.steps { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.steps div { padding: 3px 0; }
 
 /* Genel */
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }

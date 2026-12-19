@@ -6,6 +6,7 @@ import { config } from "@/lib/config";
 import { usdc } from "@/lib/format";
 import { usePoll } from "@/lib/hooks";
 import { getPlatformEarned } from "@/lib/mock";
+import { WalletButton } from "./WalletButton";
 
 const LINKS = [
   { href: "/", label: "Ask the agent" },
@@ -28,13 +29,15 @@ export function Nav() {
         ))}
       </nav>
       <div className="nav-right">
-        {config.useMock && (
+        {config.useMock ? (
           <>
             <span className="pill">platform earned {usdc(earned ?? "0")} USDC</span>
             <span className="pill warn" title="Data is simulated in the browser. Set NEXT_PUBLIC_USE_MOCK=false for testnet.">
               MOCK
             </span>
           </>
+        ) : (
+          <WalletButton />
         )}
       </div>
     </header>

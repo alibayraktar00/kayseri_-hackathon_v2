@@ -1,3 +1,4 @@
+import { explorerUrl } from "./chain";
 import { config } from "./config";
 
 /** "50000" (6 ondalık) -> "0.050" */
@@ -18,10 +19,10 @@ export function shortHash(hash: string): string {
   return hash.length > 14 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash;
 }
 
-/** Explorer adresi .env'de yoksa null döner; o zaman link yerine sadece hash gösterilir. */
+/** Mock modda hash'ler sahte olduğu için link verilmez, sadece hash gösterilir. */
 export function txUrl(hash: string): string | null {
-  if (!config.explorerUrl || config.useMock) return null;
-  return `${config.explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
+  if (config.useMock) return null;
+  return `${explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
 }
 
 export function timeAgo(unixSeconds: number): string {

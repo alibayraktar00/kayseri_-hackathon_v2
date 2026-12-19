@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, type Capture } from "@/components/Camera";
 import { ReportCard } from "@/components/ReportCard";
 import { RewardTicker } from "@/components/RewardTicker";
+import { Tx } from "@/components/Tx";
+import { WalletButton } from "@/components/WalletButton";
 import { api } from "@/lib/api";
+import { txErrorMessage, useWallet, type TxStep } from "@/lib/wallet";
 import { config } from "@/lib/config";
 import { usdc } from "@/lib/format";
 import { usePoll } from "@/lib/hooks";
@@ -16,7 +19,18 @@ const STAKE = "500000"; // kontrattaki witnessStake (0,50 USDC)
 
 /** Ekran 2: Tanık uygulaması. Görevi kabul et, fotoğraf çek, raporu gönder, ödemeyi gör. */
 export default function WitnessPage() {
-  const [witness, setWitness] = useState<string>(DEMO_WITNESSES[0].address);
+  const wallet = useWallet();
+  const [demoWitness, setDemoWitness] = useState<string>(DEMO_WITNESSES[0].address);
+  // Mock modda seçilen demo tanık, gerçek modda bağlı cüzdanın adresi
+  const witness = config.useMock ? demoWitness : (wallet.address ?? "");
+  const [steps, setSteps] = useState<TxStep[]>([]);
+  const onStep = (s: TxStep) =>
+    setSteps((prev) => {
+      // Aynı işlemin ("Accept task: …") önceki satırını güncelle, yoksa ekle
+      const key = s.label.split(":")[0];
+      const i = prev.findIndex((p) => p.label.split(":")[0] === key);
+      return i === -1 ? [...prev, s] : prev.map((p, j) => (j === i ? s : p));
+    });
   const [selected, setSelected] = useState<number | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
   const [note, setNote] = useState("");
@@ -26,7 +40,7 @@ export default function WitnessPage() {
 
   const { data: tasks, refresh } = usePoll(() => api.listOpenTasks(), 1000);
   const task = tasks?.find((t) => t.taskId === selected) ?? null;
-  const myReport = task?.reports.find((r) => r.witness === witness) ?? null;
+  const myReport = (witness && task?.reports.find((r) => r.witness.toLowerCase() === witness.toLowerCase())) || null;
 
   // İlk açık görevi otomatik seç
   useEffect(() => {
@@ -63,30 +77,34 @@ export default function WitnessPage() {
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
+    setSteps([]);
     try {
       await fn();
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(txErrorMessage(e));
     } finally {
       setBusy(false);
     }
   }
 
-  const accept = () => run(() => api.acceptTask(task!.taskId, witness));
+  const accept = () => run(() => api.acceptTask(task!.taskId, witness, onStep));
   const submit = () =>
     run(async () => {
       if (!capture) return;
-      await api.submitReport({
-        taskId: task!.taskId,
-        witness,
-        photo: capture.photo,
-        lat: capture.lat,
-        lng: capture.lng,
-        capturedAt: capture.capturedAt,
-        captureSource: capture.captureSource,
-        note: note || undefined,
-      });
+      await api.submitReport(
+        {
+          taskId: task!.taskId,
+          witness,
+          photo: capture.photo,
+          lat: capture.lat,
+          lng: capture.lng,
+          capturedAt: capture.capturedAt,
+          captureSource: capture.captureSource,
+          note: note || undefined,
+        },
+        onStep,
+      );
       setCapture(null);
     });
 
@@ -97,14 +115,21 @@ export default function WitnessPage() {
 
       {config.useMock && (
         <div className="card" style={{ marginBottom: 16 }}>
-          <label className="muted small">Demo witness (wallet connection comes next)</label>
-          <select value={witness} onChange={(e) => setWitness(e.target.value)} style={{ marginTop: 6 }}>
+          <label className="muted small">Demo witness (mock mode; real mode uses your wallet)</label>
+          <select value={demoWitness} onChange={(e) => setDemoWitness(e.target.value)} style={{ marginTop: 6 }}>
             {DEMO_WITNESSES.map((w) => (
               <option key={w.address} value={w.address}>
                 {w.name}
               </option>
             ))}
           </select>
+        </div>
+      )}
+
+      {!config.useMock && !wallet.address && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 10 }}>Connect your wallet to accept tasks and get paid.</div>
+          <WalletButton />
         </div>
       )}
 
@@ -161,7 +186,7 @@ export default function WitnessPage() {
           {!myReport && !task.closed && (
             <button
               className="btn primary"
-              disabled={busy || task.activeCount >= task.witnessesNeeded}
+              disabled={busy || !witness || task.activeCount >= task.witnessesNeeded}
               onClick={accept}
             >
               {task.activeCount >= task.witnessesNeeded ? "All slots taken" : "Accept & lock this reward"}
@@ -200,6 +225,15 @@ export default function WitnessPage() {
             </div>
           )}
 
+          {steps.length > 0 && (
+            <div className="steps">
+              {steps.map((s) => (
+                <div key={s.label.split(":")[0]}>
+                  {s.confirmedMs !== undefined ? "✅" : "⏳"} {s.label} {s.hash && <Tx hash={s.hash} />}
+                </div>
+              ))}
+            </div>
+          )}
           {myReport && myReport.status !== "accepted" && <ReportCard report={myReport} />}
           {error && <div className="error">{error}</div>}
         </div>
