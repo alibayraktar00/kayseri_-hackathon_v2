@@ -10,7 +10,9 @@
 
 **Ana cümle:** *"AI knows the past. It can't know the present."*
 
-> ⚠️ **Konum kararı (çekimden önce):** Tanıkların fotoğrafladığı yer, görevdeki soruyla **aynı yer** olmalı. Ekip Erciyes'e gidemiyorsa görevi etkinlik yerine yürüme mesafesinde bir yere taşı (örnek: *"How full is the parking lot at [yer] right now?"*) ve `[KONUM]` geçen yerleri değiştir. Erciyes'i videonun sonunda "2 ay sonra" vizyonu olarak söyleriz.
+**Kurgu:** Etkinlik günü Cumartesi. Biri ders çalışmak için Hüsnü'ye "Seminer A boş mudur dayı sence?" diye soruyor. Hüsnü "Bugün Cumartesi olum, ne dolu? Bomboştur orası!" diyor. Oysa Seminer A'da şu an hackathon var. Hüsnü'nün hatası, AI'ın ve takvimin hatasıyla aynı: **dünün verisiyle bugünü tahmin etmek.**
+
+**Konum:** Etkinlik binası, Seminer A (görev) ve Seminer B (önbellek). Tanıklar salonu o anda, uygulama içi kamerayla fotoğraflıyor. Bilgisayar kamerası `localhost`'ta https olmadan çalıştığı için telefon gerekmez. Erciyes, kapanışta "sonraki adım" vizyonu.
 
 ---
 
@@ -18,18 +20,19 @@
 
 | Süre | Görüntü | Ses | Ekrandaki yazı |
 |---|---|---|---|
-| **0:00–0:06** | *(AI klip)* Kahvehanede Hüsnü, çay bardağıyla el sallıyor | **Hüsnü (TR):** "[KONUM] mu? Bomboş yeğenim, git git!" | Altyazı: *"[Place]? Totally empty, kiddo. Just go!"* |
-| **0:06–0:13** | Ekran kaydı: Genel bir AI sohbet botuna *"Is [place] crowded right now?"* soruluyor. **Gerçek cevabı kaydedilir, uydurulmaz.** | **Anlatıcı:** "Ask an AI and you get yesterday's guess." | **AI knows the past. It can't know the present.** |
-| **0:13–0:25** | Ekran kaydı (**Ask the agent**): Soru yazılıyor, ajanın planı beliriyor: free source ✓ · bought via x402 ✓ · task opened on-chain | **Anlatıcı:** "Our agent splits the question. A fresh verified fact? It buys it instantly over x402. Nothing fresh? It opens a task on Monad and locks the budget in escrow." | "x402: 0.005 USDC paid straight to the witness · settled in **[ÖLÇÜLEN] ms**" · "0.20 USDC locked in escrow" |
-| **0:25–0:35** | Ekran kaydı (**Witness app**, Hacer'in profili): Ödül sayacı her blokta artıyor. 0,04 civarında "Accept" → MetaMask (approve + accept) | **Anlatıcı:** "Nearby people see the reward rise every block. To accept, they put down a stake." | "Reward rises every block (0.3 s)" · "Stake: 0.50 USDC" · "✅ confirmed in **[ÖLÇÜLEN] ms**" |
-| **0:35–0:43** | **Gerçek dış çekim:** Hacer [KONUM]'da telefonla uygulama içi kamerayla fotoğraf çekiyor. Kısa ekran kaydı: "Submit report" | *(ortam sesi)* **Anlatıcı:** "In-app camera only. Location and time are recorded, and only the evidence hash goes on-chain." | "No gallery uploads · GPS + timestamp" |
-| **0:43–0:57** | *(AI klip, 2 sn)* Hüsnü sırıtarak telefondan eski bir fotoğraf yüklüyor → ekran kaydı (Hüsnü'nün profili): 0,05'te kabul, "Upload from gallery", **AI verdict: rejected** kartı ve sebepleri | **Hüsnü (TR):** "Para paradır!" **Anlatıcı:** "Hüsnü tries an old photo. The AI checks it, and the contract slashes his stake." | **❌ Rejected** · "−0.50 USDC stake slashed: 0.25 to the platform, 0.25 to honest witnesses" |
-| **0:57–1:07** | Ekran kaydı: Hacer'in "+0.536 USDC received" bildirimi → Murat da onaylanıyor (hızlı geçiş) → **Task closed**, bonuslar, explorer'da işlemler | **Anlatıcı:** "Honest witnesses get paid in seconds, plus a share of the cheater's stake. Unused budget goes back to the agent." | "+0.125 bonus each" · explorer linkleri |
-| **1:07–1:14** | Ekran kaydı: Ana sayfada cevap ve kaynakları | **Anlatıcı:** "And the user gets an answer with proof." | Cevap metni · "Sources: 2 witnesses · on-chain [tx]" |
+| **0:00–0:07** | *(AI klip)* Kahvehanede Hüsnü, çay bardağıyla el sallıyor | **Öğrenci (TR, ekran dışı):** "Seminer A boş mudur dayı sence? Ders çalışacağım." **Hüsnü (TR):** "Bugün Cumartesi olum, ne dolu? Bomboştur orası!" | Altyazı: *"Is Seminar Room A empty? I need to study."* / *"It's Saturday, kid. Who'd be there? Totally empty!"* |
+| **0:07–0:10** | **Gerçek görüntü:** Telefonla Seminer A'nın kapısından içeri bakış, salon hackathon ekipleriyle dolu | *(salon uğultusu)* | "Seminar Room A · Saturday · right now" |
+| **0:10–0:16** | Ekran kaydı: Genel bir AI sohbet botuna *"Is Seminar Room A at [bina] empty right now?"* soruluyor. **Gerçek cevabı kaydedilir, uydurulmaz.** | **Anlatıcı:** "Ask an AI and you get yesterday's guess." | **AI knows the past. It can't know the present.** |
+| **0:16–0:27** | Ekran kaydı (**Ask the agent**): Soru yazılıyor, plan beliriyor: schedule (free) ✓ · Seminar Room B via x402 ✓ · Seminar Room A → task on-chain | **Anlatıcı:** "Our agent checks the schedule: no classes on Saturday. That's what Hüsnü thought too. So it buys a fresh verified report over x402, and for Room A it opens a task on Monad, with the budget locked in escrow." | "x402: 0.005 USDC paid straight to the witness · settled in **[ÖLÇÜLEN] ms**" · "0.20 USDC locked in escrow" |
+| **0:27–0:36** | Ekran kaydı (**Witness app**, Hacer'in profili): Ödül sayacı her blokta artıyor. 0,04 civarında "Accept" → MetaMask (approve + accept) | **Anlatıcı:** "People nearby see the reward rise every block. To accept, they put down a stake." | "Reward rises every block (0.3 s)" · "Stake: 0.50 USDC" · "✅ confirmed in **[ÖLÇÜLEN] ms**" |
+| **0:36–0:43** | Ekran kaydı: Hacer uygulama içi kamerayla Seminer A'yı çekiyor (kamera önizlemesinde dolu salon) → "Submit report" | **Anlatıcı:** "In-app camera only. Location and time are recorded, and only the evidence hash goes on-chain." | "No gallery uploads · GPS + timestamp" |
+| **0:43–0:57** | *(AI klip, 2 sn)* Hüsnü sırıtarak telefondan **boş bir sınıfın eski fotoğrafını** yüklüyor → ekran kaydı (Hüsnü'nün profili): 0,05'te kabul, "Upload from gallery", **AI verdict: rejected** kartı | **Hüsnü (TR):** "Boş dedim, boş! Para paradır!" **Anlatıcı:** "Hüsnü sends an old photo of an empty room. The AI rejects it, and the contract slashes his stake." | **❌ Rejected** · "−0.50 USDC stake slashed: 0.25 to the platform, 0.25 to honest witnesses" |
+| **0:57–1:07** | Ekran kaydı: Hacer'in ödeme bildirimi → Murat da onaylanıyor (hızlı geçiş) → **Task closed**, bonuslar, explorer'da işlemler | **Anlatıcı:** "Honest witnesses get paid in seconds, plus a share of the cheater's stake. Unused budget goes back to the agent." | "+0.125 bonus each" · explorer linkleri |
+| **1:07–1:14** | Ekran kaydı: Ana sayfada cevap ve kaynakları | **Anlatıcı:** "The answer: don't go, it's packed. With proof." | Cevap metni · "Sources: 2 witnesses · on-chain [tx]" |
 | **1:14–1:24** | Özet kartı (kurguda hazırlanır): Kim kazandı? | **Anlatıcı:** "Witnesses earn, the platform earns, cheating costs money. The contract holds the funds, prices the task and punishes fraud. That's why it lives on Monad: [ÖLÇÜLEN] transactions, under [ÖLÇÜLEN] cents in fees." | Hacer **+0.161** · Murat **+0.197** · Platform **+0.262** · Hüsnü **−0.50** |
 | **1:24–1:30** | *(AI klip)* Hüsnü boş kahvehanede telefonuna bakıp kollarını kaldırıyor → kapanış kartı | **Hüsnü (TR):** "Monad'dan şikayetçiyim!" | Altyazı: *"I'm filing a complaint against Monad!"* · **Oradaki Adam** · repo · kontrat adresi · "Next: Erciyes ski season pilot" |
 
-Toplam: 90 saniye. Hüsnü: ~13 sn. Gerçek ürün: ~75 sn.
+Toplam: 90 saniye. Hüsnü: ~15 sn. Gerçek ürün ve gerçek görüntü: ~75 sn.
 
 ---
 
@@ -39,7 +42,7 @@ Toplam: 90 saniye. Hüsnü: ~13 sn. Gerçek ürün: ~75 sn.
 2. **Bekleme sürelerini kurguda kısaltabilirsin,** ama ekrandaki ölçüm rakamları gerçek kalır. Kısaltılan yere küçük bir "⏩" koy.
 3. **"Tanıklar ekip üyelerimiz"** bilgisini kapanış kartına küçük harfle yaz.
 4. **Planlayıcı sabit bir plan döndürüyorsa** bunu söyle ("agent plan: scripted for demo").
-5. Hüsnü'nün yüklediği "eski fotoğraf" stok görsel (Pexels) olabilir: AI'ın reddetmesi gereken şey tam olarak bu. **Hacer ve Murat'ın fotoğrafları stok olamaz,** uygulamanın gerçekten çektiği fotoğraflar olmalı.
+5. Hüsnü'nün yüklediği "boş sınıf" fotoğrafı stok görsel (Pexels) olabilir: AI'ın reddetmesi gereken şey tam olarak bu. **Hacer ve Murat'ın fotoğrafları stok olamaz,** uygulamanın gerçekten çektiği fotoğraflar olmalı.
 
 ---
 
@@ -47,7 +50,7 @@ Toplam: 90 saniye. Hüsnü: ~13 sn. Gerçek ürün: ~75 sn.
 
 - **Üç ayrı Chrome profili:** Hacer, Hüsnü, Murat. Her profilde kendi MetaMask hesabı. Profil değiştirmek MetaMask'te hesap değiştirmekten çok daha temiz görünür.
 - **Ekran kaydı:** OBS ya da Windows'ta `Win + Alt + R`. 1080p, tarayıcı yakınlaştırma %125 (yazılar videoda okunsun).
-- **Telefon çekimi:** Kamera https gerektirir (web README'deki not). Olmazsa dış çekimi telefonla video olarak çek, fotoğrafı bilgisayardaki uygulama kamerasından o anda çek.
+- **Tanık fotoğrafları:** Bilgisayarın kamerasıyla, `http://localhost:3000`'de (https gerekmez). Tarayıcı konum izni de istenecek: **izin ver**, yoksa uygulama fotoğrafı göndermez. 0:07'deki dolu salon görüntüsü telefonla çekilen ayrı bir videodur.
 - **Explorer:** Her önemli işlemde explorer sekmesini aç, işlemin göründüğü 1-2 saniyeyi kaydet.
 
 ## Çekim sırası (zaman kazandırır)

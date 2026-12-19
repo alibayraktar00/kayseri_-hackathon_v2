@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { config } from "../lib/config";
 
 export interface Capture {
   photo: Blob;
@@ -25,24 +26,31 @@ async function toResizedJpeg(source: CanvasImageSource, w: number, h: number): P
   );
 }
 
-/** Konum izni yoksa ya da zaman aşımı olursa demo konumuna düşer (ekranda belirtilir). */
-function getPosition(): Promise<{ lat: number; lng: number; real: boolean }> {
-  const fallback = { lat: 38.535, lng: 35.496, real: false }; // Erciyes demo konumu
+/**
+ * Tanığın konumu. Mock modda izin yoksa sabit bir demo konumuna düşer.
+ * Gerçek modda düşmez, null döner: uydurma koordinat göndermek hem dürüst olmaz
+ * hem de backend'in GPS kontrolünde dürüst tanığı reddettirir.
+ */
+function getPosition(): Promise<{ lat: number; lng: number } | null> {
+  const fallback = config.useMock ? { lat: 38.7225, lng: 35.4875 } : null; // mock: Kayseri merkez
   if (!("geolocation" in navigator)) return Promise.resolve(fallback);
   return new Promise((resolve) =>
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, real: true }),
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => resolve(fallback),
-      { timeout: 4000, maximumAge: 60_000 },
+      { timeout: 8000, maximumAge: 60_000 },
     ),
   );
 }
+
+const NO_LOCATION = "Location is required. Allow location access in the browser and try again.";
 
 export function Camera({ onCapture }: { onCapture: (c: Capture) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -65,6 +73,8 @@ export function Camera({ onCapture }: { onCapture: (c: Capture) => void }) {
     setBusy(true);
     const capturedAt = Date.now();
     const [photo, pos] = await Promise.all([toResizedJpeg(v, v.videoWidth, v.videoHeight), getPosition()]);
+    setNote(pos ? null : NO_LOCATION);
+    if (!pos) return setBusy(false);
     onCapture({ photo, previewUrl: URL.createObjectURL(photo), capturedAt, captureSource: "in-app-camera", lat: pos.lat, lng: pos.lng });
     setBusy(false);
   }
@@ -73,6 +83,8 @@ export function Camera({ onCapture }: { onCapture: (c: Capture) => void }) {
     setBusy(true);
     const img = await createImageBitmap(file);
     const [photo, pos] = await Promise.all([toResizedJpeg(img, img.width, img.height), getPosition()]);
+    setNote(pos ? null : NO_LOCATION);
+    if (!pos) return setBusy(false);
     // Galeriden gelen fotoğrafın zamanı: dosyanın son değiştirilme zamanı
     onCapture({ photo, previewUrl: URL.createObjectURL(photo), capturedAt: file.lastModified, captureSource: "gallery", lat: pos.lat, lng: pos.lng });
     setBusy(false);
@@ -95,6 +107,7 @@ export function Camera({ onCapture }: { onCapture: (c: Capture) => void }) {
           />
         </label>
       </div>
+      {note && <div className="camera-error">{note}</div>}
     </div>
   );
 }

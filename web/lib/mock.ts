@@ -206,11 +206,11 @@ function verify(t: TaskState, r: Report, input: ReportInput) {
     reasons.push("Photo was captured before the task was opened");
   }
   if (!ok) {
-    reasons.push("Shows clear sky, but live weather and the other witness report snowfall");
+    reasons.push("Shows an empty room, but the other witnesses' fresh photos show it full");
   } else {
     reasons.push("Location matches the task (within 150 m)");
     reasons.push("Captured after the task opened, with the in-app camera");
-    reasons.push("Scene is consistent with live weather and other reports");
+    reasons.push("Scene is consistent with the other witness reports");
   }
   const txHash = verifyReport(t, r, ok);
   r.verification = {
@@ -324,30 +324,30 @@ export function getPlatformEarned(): string {
 }
 
 export function seedDemoTask(): TaskDetail {
-  const t = createTask("How full is the Erciyes parking lot right now?", "erciyes-otopark", "Erciyes parking lot");
+  const t = createTask("Is Seminar Room A empty right now?", "seminer-a", "Seminar Room A");
   return snapshot(t);
 }
 
 // ---- Kullanıcı akışı (POST /ask, GET /ask/:id) ----
 
 export function ask(question: string): AskResponse {
-  const task = createTask("How full is the Erciyes parking lot right now?", "erciyes-otopark", "Erciyes parking lot");
-  emit("x402 payment", `Agent bought cached "road conditions" report · 5000 paid directly to Hacer`);
+  const task = createTask("Is Seminar Room A empty right now?", "seminer-a", "Seminar Room A");
+  emit("x402 payment", `Agent bought cached "Seminar Room B" report · 5000 paid directly to Hacer`);
   const plan: PlanItem[] = [
-    { topic: "Weather forecast", decision: "free", status: "done" },
+    { topic: "Room schedule: no classes booked on Saturday", decision: "free", status: "done" },
     {
-      topic: "Road ice (verified 6 min ago)",
+      topic: "Seminar Room B (verified 6 min ago)",
       decision: "cache",
-      locationSlug: "erciyes-yolu",
+      locationSlug: "seminer-b",
       status: "done",
       price: "5000",
       paymentTxHash: fakeTx(),
       finalityMs: 640,
     },
     {
-      topic: "Parking lot occupancy",
+      topic: "Seminar Room A, right now",
       decision: "task",
-      locationSlug: "erciyes-otopark",
+      locationSlug: "seminer-a",
       status: "waiting_witnesses",
       taskId: task.detail.taskId,
     },
@@ -372,7 +372,7 @@ export function getAsk(askId: string): AskResponse {
     const t = getState(taskItem.taskId);
     const approved = t.detail.reports.filter((r) => r.status === "approved");
     answer = {
-      text: "Go, but bring snow chains. The road is icy near the top, and the parking lot is about 80% full, so arrive before 11:00.",
+      text: "Don't go. The schedule says Seminar Room A is free on Saturday, but witnesses photographed it a few minutes ago: it's packed, a hackathon is running there. Seminar Room B is busy too. Find another place to study.",
       sources: approved.map((r) => ({
         witnessName: r.witnessName,
         submittedAt: r.submittedAt ?? 0,

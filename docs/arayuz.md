@@ -19,10 +19,10 @@ Kişi A: `contracts/` ve `backend/` · Kişi B: `web/`
 
 | slug | label |
 |---|---|
-| `erciyes-yolu` | Erciyes yolu |
-| `erciyes-otopark` | Erciyes otoparkı |
+| `seminer-a` | Seminar Room A |
+| `seminer-b` | Seminar Room B |
 
-*(Konum kararı netleşince güncellenecek. Etkinlik binasının yakınına taşınabilir.)*
+Demo etkinlik binasında çekiliyor: Görev "Seminer A şu an boş mu?" ve tanıklar salonu o anda fotoğraflıyor. Koordinatlar backend `.env`'de `LOCATION_SEMINER_A=lat,lng` ve `LOCATION_SEMINER_B=lat,lng` ile verilir (binanın gerçek konumu). Erciyes, videoda "sonraki adım" vizyonu.
 
 ---
 
@@ -75,10 +75,10 @@ Web, güncel blok numarasını RPC'den okuyup sayacı kendisi hesaplayabilir. Ka
 ```json
 {
   "taskId": 3,
-  "question": "Erciyes otoparkı şu an ne kadar dolu?",
+  "question": "Is Seminar Room A empty right now?",
   "locationId": "0x5f1c...",
-  "locationSlug": "erciyes-otopark",
-  "locationLabel": "Erciyes otoparkı",
+  "locationSlug": "seminer-a",
+  "locationLabel": "Seminar Room A",
   "asker": "0xagent...",
   "startReward": "20000",
   "rewardStepPerBlock": "500",
@@ -145,16 +145,16 @@ Görev kapanınca bonus alan dürüst tanığın raporunda:
 **`POST /ask`**
 ```json
 // istek
-{ "question": "Bugün Erciyes'e gitsem mi?" }
+{ "question": "I want to study. Is Seminar Room A empty right now?" }
 // cevap
 {
   "askId": "a1",
-  "question": "Bugün Erciyes'e gitsem mi?",
+  "question": "I want to study. Is Seminar Room A empty right now?",
   "plan": [
-    { "topic": "Hava durumu", "decision": "free", "status": "done" },
-    { "topic": "Yol buz durumu", "decision": "cache", "locationSlug": "erciyes-yolu",
+    { "topic": "Room schedule: no classes booked on Saturday", "decision": "free", "status": "done" },
+    { "topic": "Seminar Room B (verified 6 min ago)", "decision": "cache", "locationSlug": "seminer-b",
       "status": "done", "price": "5000", "paymentTxHash": "0x...", "finalityMs": 640 },
-    { "topic": "Otopark doluluğu", "decision": "task", "locationSlug": "erciyes-otopark",
+    { "topic": "Seminar Room A, right now", "decision": "task", "locationSlug": "seminer-a",
       "status": "waiting_witnesses", "taskId": 3 }
   ],
   "answer": null
@@ -216,7 +216,7 @@ Sonra **web**, tanık cüzdanıyla `submitReport(taskId, contentHash)` çağır�
 ```json
 [
   { "witness": "0xhacer...", "witnessName": "Hacer Hanım", "submittedAt": 1797669400,
-    "expiresAt": 1797670300, "price": "5000", "url": "/now/erciyes-otopark/0xhacer..." }
+    "expiresAt": 1797670300, "price": "5000", "url": "/now/seminer-a/0xhacer..." }
 ]
 ```
 

@@ -18,7 +18,7 @@ const TAG: Record<PlanItem["decision"], string> = {
 
 /** Ekran 1: Kullanıcı soruyu sorar, ajanın planını ve kanıtlı cevabı görür. */
 export default function AskPage() {
-  const [question, setQuestion] = useState("Should I drive up to Erciyes today?");
+  const [question, setQuestion] = useState("I want to study. Is Seminar Room A empty right now?");
   const [askId, setAskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
