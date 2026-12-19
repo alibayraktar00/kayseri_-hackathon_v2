@@ -64,7 +64,12 @@ export type PlanDecision = "free" | "cache" | "task";
 export interface PlanItem {
   topic: string;
   decision: PlanDecision;
-  status: "done" | "waiting_witnesses";
+  /** docs/arayuz.md §3: running → done | waiting_witnesses | failed */
+  status: "running" | "done" | "waiting_witnesses" | "failed";
+  /** status "failed" ise sebep */
+  error?: string;
+  /** adımın kısa sonucu (backend doldurursa) */
+  result?: string;
   locationSlug?: string;
   taskId?: number;
   price?: string;

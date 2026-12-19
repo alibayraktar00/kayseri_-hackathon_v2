@@ -9,6 +9,13 @@ import { timeAgo, usdc } from "@/lib/format";
 import { usePoll } from "@/lib/hooks";
 import type { AskResponse, PlanItem } from "@/lib/types";
 
+/** Backend hatasının ilk satırı; RPC hız sınırını anlaşılır yaz. */
+function failReason(error?: string): string {
+  if (!error) return "This step failed.";
+  if (error.includes("429")) return "Monad RPC rate limit (429). Try again in a few seconds.";
+  return error.split("\n")[0].slice(0, 160);
+}
+
 const ICON: Record<PlanItem["decision"], string> = { free: "🌐", cache: "⚡", task: "📍" };
 const TAG: Record<PlanItem["decision"], string> = {
   free: "free source",
@@ -76,8 +83,17 @@ export default function AskPage() {
                   <div style={{ flex: 1 }}>
                     <div>
                       <strong>{p.topic}</strong>
-                      <span className={`plan-tag tag-${p.decision}`}>{TAG[p.decision]}</span>
+                      {p.status === "failed" ? (
+                        <span className="pill bad">FAILED</span>
+                      ) : p.status === "running" ? (
+                        <span className="plan-tag">WORKING…</span>
+                      ) : (
+                        <span className={`plan-tag tag-${p.decision}`}>{TAG[p.decision]}</span>
+                      )}
                     </div>
+                    {p.status === "failed" && (
+                      <div className="muted small">{failReason(p.error)}</div>
+                    )}
                     {p.decision === "cache" && p.price && (
                       <div className="muted small">
                         paid {usdc(p.price)} USDC straight to the witness · settled in {p.finalityMs} ms{" "}
