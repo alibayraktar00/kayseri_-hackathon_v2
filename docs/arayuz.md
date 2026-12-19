@@ -29,7 +29,7 @@ Demo etkinlik binasında çekiliyor: Görev "Seminer A şu an boş mu?" ve tanı
 ## 1. Kontrat
 
 - Kaynak: `contracts/src/OradakiAdam.sol`
-- Adres: _deploy sonrası_ → `CONTRACT_ADDRESS`
+- Adres: `0xcec3D2d659FB617AE59C30DfA87BAD9324C52a31` → `CONTRACT_ADDRESS` (deploy bloğu 89482193; event taraması buradan başlar)
 - ABI: `docs/abi/OradakiAdam.json` (hazır, deploy'dan bağımsız)
 - Ağ (docs.monad.xyz'den doğrulandı): RPC `https://testnet-rpc.monad.xyz`, chain ID `10143`, testnet USDC `0x534b2f3a21130d7a60830c2df862319e593943a3` (6 ondalık, EIP-712 adı "USDC", sürüm "2")
 - Explorer: `https://testnet.monadvision.com` (Monad dokümanındaki adres. viem'in varsayılanı `testnet.monadexplorer.com` farklı, web `NEXT_PUBLIC_EXPLORER_URL` ile bunu kullanmalı)

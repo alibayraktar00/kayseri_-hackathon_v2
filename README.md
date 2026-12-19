@@ -40,7 +40,9 @@ Her klasörde bir `.env.example` var. Kopyalayıp `.env` yapın ve doldurun. **`
 
 - Kaynak: `contracts/src/OradakiAdam.sol`
 - Tasarım: `docs/kontrat-tasarimi.md`
-- Testnet adresi: _deploy sonrası buraya yazılacak_
+- Testnet adresi (Monad testnet, chain 10143): [`0xcec3D2d659FB617AE59C30DfA87BAD9324C52a31`](https://testnet.monadvision.com/address/0xcec3D2d659FB617AE59C30DfA87BAD9324C52a31)
+  - Deploy tx: [`0x7c95454b…`](https://testnet.monadvision.com/tx/0x7c95454b5b98c98955d5196f8266a570785207c6f71ba4753f15d64e26fe6853), blok 89482193
+  - Kaynak kodu Sourcify'da doğrulandı (exact match)
 
 ## Önceki çalışma beyanı
 
