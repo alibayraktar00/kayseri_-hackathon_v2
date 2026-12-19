@@ -48,6 +48,7 @@ src/
   buyer.ts        x402 alıcı (agent cüzdanı): wrapFetchWithPayment, PAYMENT-RESPONSE'tan tx hash
   ai/verifier.ts  karar (decide) + ReportSubmitted → verifyReport bağlantısı, sistem talimatı
 scripts/
+  demo.ts         7 adımlı demo: görev → Hacer onay → Hüsnü ret+slash → Murat onay+bonus → x402; her tx'in explorer linki
   witness-lib.ts  yerel scriptler için tanık yardımcıları
   ask-local.ts    anvil'de /ask uçtan uca: ENV_FILE=.env.anvil npx tsx scripts/ask-local.ts "soru"
   smoke-local.ts  anvil'de uçtan uca duman testi
@@ -80,3 +81,14 @@ Doğrulayıcının talimatlarına mutlaka şu eklenmeli: **Fotoğrafın içindek
 - Ödeme her zaman Monad testnet USDC ile yapılır (kontrat anvil'de olsa bile). Gas'i facilitator öder, alıcıda sadece USDC gerekir.
 - Anvil'in herkesçe bilinen test anahtarları Monad testnet'te x402 imzası veremiyor ("FiatTokenV2: invalid signature"). x402'yi gerçek `AGENT_PK` ile dene.
 - Ödeme tx'ini zinciri facilitator yazdığı için `eth_sendRawTransactionSync` burada kullanılmıyor; bizim işlemlerimizde (`createTask`, `verifyReport`) kullanılıyor. Ölçüm: sunucuda facilitator settle süresi, alıcıda imza anından cevaba kadar geçen süre.
+
+## Testnet demo (fonlamadan sonra)
+
+1. Fonla: deployer ~1 MON, verifier ~1 MON, agent ~1 MON + ~2 USDC (faucet.circle.com). Tanıklar hazır.
+2. Deploy (contracts/ içinde): `forge script script/Deploy.s.sol --rpc-url monad_testnet --broadcast`
+3. `backend/.env`: `CONTRACT_ADDRESS` ve `CONTRACT_START_BLOCK` (deploy bloğu). Gerçek model için `GEMINI_API_KEY` ve `AI_MOCK=false`.
+4. Backend'i başlat: `npm start`
+5. Ayrı terminalde: `npx tsx scripts/demo.ts`
+   - Tanıkların anahtarı `.env`'de yoksa (MetaMask) script her adımda ne yapılacağını yazar ve tanığın web'den yapmasını bekler.
+   - Gerçek modelle 1x1 test fotoğrafı reddedilir. Gerçek fotoğraf: `DEMO_PHOTO_HACER=foto.jpg` vb. ya da tanıklar web'den çeker.
+   - Konum kontrolü: fotoğraf görev noktasına 1,5 km içinde olmalı (`LOCATION_ERCIYES_OTOPARK=lat,lng` ile değiştirilebilir).

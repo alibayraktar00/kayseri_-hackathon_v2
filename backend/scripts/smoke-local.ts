@@ -39,7 +39,7 @@ async function main() {
   await husnu.accept(taskId);
 
   console.log("4) Hacer rapor gonderiyor (uygulama ici kamera, gorev konumunda)...");
-  const h1 = await hacer.report(taskId, "in-app-camera", loc.lat, loc.lng);
+  const { contentHash: h1 } = await hacer.report(taskId, "in-app-camera", loc.lat, loc.lng);
   console.log(`   contentHash ${h1}`);
   console.log("5) Husnu rapor gonderiyor (galeri)...");
   await husnu.report(taskId, "gallery", loc.lat, loc.lng);

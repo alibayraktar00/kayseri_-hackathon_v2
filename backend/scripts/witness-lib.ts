@@ -34,28 +34,39 @@ export const getTask = async (id: number) => (await fetch(`${API}/tasks/${id}`))
 export async function asWitness(pk: Hex) {
   const wallet = createWalletClient({ account: privateKeyToAccount(pk), chain, transport: http(cfg.rpcUrl) });
   const addr = wallet.account.address.toLowerCase();
-  const send = async (fn: () => Promise<Hex>) => publicClient.waitForTransactionReceipt({ hash: await fn() });
+  const send = async (fn: () => Promise<Hex>): Promise<Hex> => {
+    const r = await publicClient.waitForTransactionReceipt({ hash: await fn() });
+    if (r.status !== "success") throw new Error(`islem geri alindi: ${r.transactionHash}`);
+    return r.transactionHash;
+  };
   return {
     addr,
-    async accept(taskId: number) {
-      await send(() => wallet.writeContract({ address: cfg.usdcAddress!, abi: erc20Abi, functionName: "approve", args: [cfg.contractAddress!, 10n ** 12n] }));
-      await send(() => wallet.writeContract({ address: cfg.contractAddress!, abi: oradakiAdamAbi, functionName: "acceptTask", args: [BigInt(taskId)] }));
+    /** acceptTask tx hash'ini doner (teminat izni yoksa once approve) */
+    async accept(taskId: number): Promise<Hex> {
+      const allowance = await publicClient.readContract({
+        address: cfg.usdcAddress!, abi: erc20Abi, functionName: "allowance", args: [wallet.account.address, cfg.contractAddress!],
+      });
+      if (allowance < 10n ** 6n) {
+        await send(() => wallet.writeContract({ address: cfg.usdcAddress!, abi: erc20Abi, functionName: "approve", args: [cfg.contractAddress!, 10n ** 12n] }));
+      }
+      return send(() => wallet.writeContract({ address: cfg.contractAddress!, abi: oradakiAdamAbi, functionName: "acceptTask", args: [BigInt(taskId)] }));
     },
-    async report(taskId: number, source: "in-app-camera" | "gallery", lat: number, lng: number) {
+    /** POST /reports + submitReport. photo verilmezse 1x1 test JPEG'i. */
+    async report(taskId: number, source: "in-app-camera" | "gallery", lat: number, lng: number, photo?: Buffer, note = "duman testi") {
       const form = new FormData();
       form.set("taskId", String(taskId));
       form.set("witness", addr);
-      form.set("photo", new Blob([TINY_JPEG], { type: "image/jpeg" }), "photo.jpg");
+      form.set("photo", new Blob([new Uint8Array(photo ?? TINY_JPEG)], { type: "image/jpeg" }), "photo.jpg");
       form.set("lat", String(lat));
       form.set("lng", String(lng));
       form.set("capturedAt", String(Date.now()));
       form.set("captureSource", source);
-      form.set("note", "duman testi");
+      form.set("note", note);
       const res = await fetch(`${API}/reports`, { method: "POST", body: form });
       const body = await res.json();
       if (!res.ok) throw new Error(JSON.stringify(body));
-      await send(() => wallet.writeContract({ address: cfg.contractAddress!, abi: oradakiAdamAbi, functionName: "submitReport", args: [BigInt(taskId), body.contentHash] }));
-      return body.contentHash as Hex;
+      const txHash = await send(() => wallet.writeContract({ address: cfg.contractAddress!, abi: oradakiAdamAbi, functionName: "submitReport", args: [BigInt(taskId), body.contentHash] }));
+      return { contentHash: body.contentHash as Hex, txHash };
     },
   };
 }
