@@ -11,4 +11,5 @@ export const publicClient = createPublicClient({
   transport: http(config.rpcUrl || undefined),
 });
 
-export const explorerUrl = config.explorerUrl || chain.blockExplorers.default.url;
+// Monad dokümanındaki testnet explorer'ı (viem'in varsayılanı farklı: docs/arayuz.md §1)
+export const explorerUrl = config.explorerUrl || "https://testnet.monadvision.com";

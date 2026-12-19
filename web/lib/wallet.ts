@@ -15,7 +15,7 @@ import {
   type WalletClient,
 } from "viem";
 import { erc20Abi, oradakiAdamAbi } from "./abi";
-import { chain, publicClient } from "./chain";
+import { chain, explorerUrl, publicClient } from "./chain";
 import { config } from "./config";
 
 interface Eip1193 {
@@ -70,7 +70,7 @@ async function ensureChain(eth: Eip1193) {
           chainName: chain.name,
           nativeCurrency: chain.nativeCurrency,
           rpcUrls: [config.rpcUrl || chain.rpcUrls.default.http[0]],
-          blockExplorerUrls: [chain.blockExplorers.default.url],
+          blockExplorerUrls: [explorerUrl],
         },
       ],
     });

@@ -159,7 +159,7 @@ export function acceptTask(taskId: number, witness: string): Report {
 
 async function sha256Hex(blob: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  return toHex(new Uint8Array(digest));
+  return toHex(new Uint8Array(digest)).slice(2); // backend ile aynı: 0x'siz, küçük harf hex
 }
 
 /** POST /reports + submitReport() birlikte. Hash formülü docs/arayuz.md ile aynı. */
@@ -173,7 +173,7 @@ export async function submitReport(input: ReportInput): Promise<{ contentHash: s
     toHex(
       JSON.stringify({
         taskId: input.taskId,
-        witness: input.witness,
+        witness: input.witness.toLowerCase(),
         photoSha256,
         lat: input.lat,
         lng: input.lng,
