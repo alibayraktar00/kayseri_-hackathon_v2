@@ -56,9 +56,13 @@ Toplam: 90 saniye. Hüsnü: ~15 sn. Gerçek ürün ve gerçek görüntü: ~75 sn
 ## Çekim sırası (zaman kazandırır)
 
 1. Önce **tek bir tam prova** (kayıt yok). Bir yerde takılırsa düzelt.
-2. Sonra gerçek akış, **baştan sona tek seferde**, her şey kayıttayken. Görev 10 dakikada kapanıyor (deadline): Hacer, Hüsnü ve Murat bu süre içinde bitirmeli.
-3. Genel AI'a sorulan soru ve Hüsnü klipleri ayrı çekilir, kurguda eklenir.
-4. Seslendirme en son, kurgu üzerine.
+2. **x402 hazırlığı (kayıttan hemen önce):** Ajana *"Is Seminar Room B empty right now?"* sorulur, açılan B görevini Hacer kabul eder ve Seminer B'yi kamerayla çeker. Onaylanan bu rapor **15 dakika** önbellekte kalır. Ana kayıt bu 15 dakika içinde başlamalı. Yoksa ajan B için de görev açar ve x402 adımı videoda görünmez.
+3. Sonra gerçek akış, **baştan sona tek seferde**, her şey kayıttayken. Görev 10 dakikada kapanıyor (deadline). **Sıra kontrat gereği sabit:**
+   1. Hacer kabul eder → kamerayla rapor → AI onaylar
+   2. Hüsnü kabul eder → galeriden rapor → AI reddeder, teminat yanar, **yeri boşalır**
+   3. Murat ancak şimdi kabul edebilir (görev 2 kişilik; önce denerse "kontenjan dolu" hatası alır) → kamerayla rapor → onay → görev kapanır, bonus dağıtılır
+4. Genel AI'a sorulan soru ve Hüsnü klipleri ayrı çekilir, kurguda eklenir.
+5. Seslendirme en son, kurgu üzerine.
 
 ## Ölçümler (videoya yazılacak, uydurma yok)
 
