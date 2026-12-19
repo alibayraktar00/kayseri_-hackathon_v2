@@ -1,36 +1,52 @@
 // Planlayici kurallari: modelin karari kodla denetlenir.
 import { describe, expect, it } from "vitest";
-import { normalizePlan, PLANNER_SYSTEM, rulePlan, SYNTH_SYSTEM, type PlannedTopic } from "../src/ask";
+import { askedLocation, normalizePlan, PLANNER_SYSTEM, rulePlan, SYNTH_SYSTEM, type PlannedTopic } from "../src/ask";
+import { bySlug } from "../src/locations";
+import { scheduleLine } from "../src/schedule";
 
+const A = bySlug("seminer-a")!;
 const t = (decision: PlannedTopic["decision"], locationSlug: string | null, topic = "x"): PlannedTopic =>
   ({ topic, decision, locationSlug, fieldQuestion: decision === "free" ? null : "soru?" });
 
 describe("normalizePlan", () => {
-  it("satilik rapor yoksa cache -> task, varsa task -> cache (en ucuz gercek kaynak)", () => {
-    const has = (s: string) => s === "erciyes-yolu";
-    const p = normalizePlan([t("cache", "erciyes-otopark"), t("task", "erciyes-yolu")], has);
-    expect(p.map((x) => [x.locationSlug, x.decision])).toEqual([["erciyes-otopark", "task"], ["erciyes-yolu", "cache"]]);
+  it("video plani: takvim (free) -> Seminer B (cache) -> Seminer A (task)", () => {
+    const has = (s: string) => s === "seminer-b";
+    const p = normalizePlan(rulePlan("I want to study. Is Seminar Room A empty right now?"), has, A);
+    expect(p.map((x) => [x.decision, x.locationSlug])).toEqual([["free", "seminer-a"], ["cache", "seminer-b"], ["task", "seminer-a"]]);
+    expect(p[2].fieldQuestion).toBe("Is Seminar Room A empty right now?");
   });
 
-  it("bilinmeyen konumdaki saha konusu duser, ayni konuma ikinci gorev acilmaz, en fazla 3 konu", () => {
+  it("satilik rapor yoksa cache -> task, varsa task -> cache", () => {
+    const p = normalizePlan([t("cache", "seminer-a"), t("task", "seminer-b")], (s) => s === "seminer-b", A);
+    expect(p.map((x) => [x.decision, x.locationSlug])).toEqual([["cache", "seminer-b"], ["task", "seminer-a"]]);
+  });
+
+  it("bilinmeyen salon duser, ayni salona tek saha konusu, tek free, en fazla 3", () => {
     const p = normalizePlan(
-      [t("task", "ay-yuzeyi"), t("task", "erciyes-otopark"), t("task", "erciyes-otopark"), t("free", null), t("task", "erciyes-yolu")],
+      [t("task", "ay-yuzeyi"), t("task", "seminer-a"), t("task", "seminer-a"), t("free", null), t("free", "seminer-b"), t("task", "seminer-b")],
       () => false,
+      A,
     );
-    expect(p.map((x) => [x.decision, x.locationSlug])).toEqual([["task", "erciyes-otopark"], ["free", "erciyes-otopark"], ["task", "erciyes-yolu"]]);
+    expect(p.map((x) => [x.decision, x.locationSlug])).toEqual([["free", "seminer-a"], ["task", "seminer-a"], ["task", "seminer-b"]]);
   });
+});
 
-  it("free konusunda konum yoksa varsayilan konum, saha sorusu yok", () => {
-    const [p] = normalizePlan([t("free", "bilinmeyen")], () => false);
-    expect(p.locationSlug).toBe("erciyes-otopark");
-    expect(p.fieldQuestion).toBeNull();
+describe("askedLocation", () => {
+  it("sorudaki salonu bulur", () => {
+    expect(askedLocation("Is Seminar Room B empty?").slug).toBe("seminer-b");
+    expect(askedLocation("seminer a bos mu").slug).toBe("seminer-a");
+    expect(askedLocation("room b?").slug).toBe("seminer-b");
+    expect(askedLocation("bir yer var mi").slug).toBe("seminer-a");
   });
+});
 
-  it("kural tabanli plan: hava ucretsiz + her konum icin saha konusu", () => {
-    const p = normalizePlan(rulePlan(), () => false);
-    expect(p[0].decision).toBe("free");
-    expect(p.filter((x) => x.decision === "task").length).toBe(2);
-    expect(p.every((x) => x.decision === "free" || x.fieldQuestion)).toBe(true);
+describe("scheduleLine (ucretsiz kaynak)", () => {
+  it("Cumartesi ders yok, hafta ici ders saatinde dolu (Istanbul saati)", () => {
+    expect(scheduleLine("seminer-a", "Seminar Room A", new Date("2026-12-19T09:30:00Z"))).toBe(
+      "Seminar Room A schedule: no classes booked on Saturday",
+    );
+    expect(scheduleLine("seminer-a", "Seminar Room A", new Date("2026-12-21T08:00:00Z"))).toMatch(/booked now \(Lecture, 09:00-12:00\)/);
+    expect(scheduleLine("yok", "X")).toBeNull();
   });
 });
 

@@ -8,10 +8,10 @@ import { bySlug } from "../src/locations";
 import { API, asWitness, env, getTask, waitFor } from "./witness-lib";
 
 async function main() {
-  const loc = bySlug("erciyes-otopark")!;
+  const loc = bySlug("seminer-a")!;
   console.log("1) Gorev aciliyor...");
   const { taskId, tx } = await createTaskOnChain({
-    locationId: loc.locationId, question: "Erciyes otoparki su an ne kadar dolu?",
+    locationId: loc.locationId, question: "Is Seminar Room A empty right now?",
     startReward: 20_000n, rewardStepPerBlock: 500n, maxReward: 100_000n, witnessesNeeded: 2, durationSeconds: 600,
   });
   console.log(`   gorev ${taskId}, tx ${tx.hash}, ${tx.finalityMs} ms (sync=${tx.sync})`);

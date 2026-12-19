@@ -6,7 +6,7 @@ import { decide, type ModelVerdict } from "../src/ai/verifier";
 import { askJson, modelFor } from "../src/ai/provider";
 import { cfg } from "../src/config";
 import { bySlug } from "../src/locations";
-import { currentWeather } from "../src/weather";
+import { scheduleLine } from "../src/schedule";
 import { readFileSync } from "node:fs";
 
 const [photo, source = "in-app-camera", note = ""] = process.argv.slice(2);
@@ -14,13 +14,13 @@ if (!photo) {
   console.error("kullanim: npx tsx scripts/try-verifier.ts <foto.jpg> [in-app-camera|gallery] [not]");
   process.exit(1);
 }
-const loc = bySlug("erciyes-otopark")!;
+const loc = bySlug("seminer-a")!;
 const now = Math.floor(Date.now() / 1000);
 
 const t0 = Date.now();
 const d = await decide(
   {
-    task: { taskId: 0, question: "Erciyes otoparkı şu an ne kadar dolu?", locationId: loc.locationId, createdAt: now - 60, deadline: now + 600 },
+    task: { taskId: 0, question: "Is Seminar Room A empty right now?", locationId: loc.locationId, createdAt: now - 60, deadline: now + 600 },
     upload: {
       contentHash: "0x", taskId: 0, witness: "0x0000000000000000000000000000000000000001",
       photoPath: path.resolve(photo), photoUrl: "", photoSha256: "",
@@ -32,7 +32,7 @@ const d = await decide(
   },
   {
     ask: (req) => askJson<ModelVerdict>(req),
-    weather: currentWeather,
+    context: (l) => scheduleLine(l.slug, l.label),
     readPhoto: (p) => readFileSync(p),
     aiMock: cfg.aiMock,
     gpsMaxMeters: cfg.gpsMaxMeters,

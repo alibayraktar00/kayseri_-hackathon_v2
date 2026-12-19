@@ -166,7 +166,10 @@ Gerçek davranış (backend):
 - `POST /ask` sadece planı bekler (~1-3 sn) ve hemen döner; konular `"status": "running"` ile başlar. Web `GET /ask/:askId`'i ~1 sn arayla yoklar.
 - `status`: `running` → `done` | `waiting_witnesses` (görev açıldı, tanık bekleniyor) | `failed` (`error` alanında sebep).
 - Ek alanlar (hepsi isteğe bağlı): `result` (bu konudan çıkan kısa bulgu), `fieldQuestion` (tanığa sorulan soru), `taskId` + `createTxHash` (task), `finalityMs` (cache: x402 ödeme süresi, task: createTask süresi), `note` (örn. önbellek alımı başarısız olduysa görev açıldığı yazar; bu durumda `decision` `task`'a döner), `error`.
-- En fazla 3 konu. `cache` sadece o konumda satılık taze rapor varsa seçilir; yoksa `task`.
+- En fazla 3 konu. `cache` sadece o konumda satılık taze rapor varsa seçilir; yoksa `task`. Taze raporu olan bir salon planda yoksa backend ekler. Sıra her zaman `free`, `cache`, `task`.
+- `free` = salon takvimi (backend `data/schedule.json`, **demo takvimi**). `topic` `"Room schedule"`, bulgu `result`'ta: `"Seminar Room A schedule: no classes booked on Saturday"`. Ekranda `result`'ı göster.
+- `cache` tamamlanınca `topic` `"Seminar Room B (verified 6 min ago)"` olur (dakika gerçek rapor yaşından hesaplanır).
+- Model yoksa (`AI_MOCK`) plan kural tabanlıdır (sorulan salonun takvimi + diğer salonun taze raporu + sorulan salona görev); videoda "agent plan: rule-based" denmeli.
 - Görev konusu, yeterli tanık onaylanınca ya da görev süresi bitip bekleyen doğrulama kalmayınca `done` olur. Bütün konular bitince `answer` dolar.
 - Hatalar: `400 invalid_field` (`question` boş ya da 300 karakterden uzun), `404 ask_not_found`.
 
@@ -207,6 +210,8 @@ Cevap:
 `contentHash = keccak256(JSON.stringify({ taskId, witness, photoSha256, lat, lng, capturedAt, note }))`
 
 Kesin biçim (backend `src/reports.ts`): alan sırası yukarıdaki gibi. `witness` küçük harf. `photoSha256` yüklenen dosyanın sha256'sı, küçük harf hex, `0x`'siz. `note` gönderilmezse `""`. `taskId`, `lat`, `lng`, `capturedAt` sayı. Hatalı alanlarda `400` ve `{ error: "invalid_field" | "missing_photo" | "invalid_photo", message }`.
+
+Doğrulama gerekçeleri (`verification.reasons`) **İngilizce**. Kod kontrolünde elenen raporlarda `verification.model` `"code-checks"` (Hüsnü: `"Not taken with the in-app camera (uploaded from the gallery)"`), mock'ta `"mock"`, model kararında modelin adı.
 
 Sonra **web**, tanık cüzdanıyla `submitReport(taskId, contentHash)` çağırır. Backend `ReportSubmitted` event'ini görünce doğrulamayı başlatır. Web `GET /tasks/:taskId` ile sonucu izler.
 

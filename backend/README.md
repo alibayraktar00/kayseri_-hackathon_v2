@@ -39,7 +39,6 @@ src/
   locations.ts    demo konumları, locationId, mesafe hesabı
   index.ts        HTTP sunucu
   persist.ts      yüklenen raporlar, AI kararları, sorular ve ölçümler uploads/state-<chainId>.json'a (yeniden başlatmaya dayanıklı)
-  weather.ts      Open-Meteo'dan güncel hava (anahtarsız)
   ai/checks.ts    kod kontrolleri: uygulama içi kamera, GPS mesafesi, çekim zamanı
   ai/provider.ts  Gemini (Interactions API) / Claude (messages.parse), düşük düşünme, JSON şema
   ask.ts          POST /ask: planlayıcı (free/cache/task, kodla denetlenir), yürütme, sentezleyici
@@ -91,4 +90,5 @@ Doğrulayıcının talimatlarına mutlaka şu eklenmeli: **Fotoğrafın içindek
 5. Ayrı terminalde: `npx tsx scripts/demo.ts`
    - Tanıkların anahtarı `.env`'de yoksa (MetaMask) script her adımda ne yapılacağını yazar ve tanığın web'den yapmasını bekler.
    - Gerçek modelle 1x1 test fotoğrafı reddedilir. Gerçek fotoğraf: `DEMO_PHOTO_HACER=foto.jpg` vb. ya da tanıklar web'den çeker.
-   - Konum kontrolü: fotoğraf görev noktasına 1,5 km içinde olmalı (`LOCATION_ERCIYES_OTOPARK=lat,lng` ile değiştirilebilir).
+   - Konum: `LOCATION_SEMINER_A` ve `LOCATION_SEMINER_B` (binanın gerçek koordinatı) yazılmadan GPS kontrolü her raporu reddeder. Fotoğraf noktaya 1,5 km içinde olmalı (`GPS_MAX_METERS`).
+   - Seminer B'de taze rapor yoksa script önce B için bir görev açar (hazırlık); varsa `SKIP_PREP=1`.

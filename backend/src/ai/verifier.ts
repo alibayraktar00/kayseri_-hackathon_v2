@@ -1,7 +1,7 @@
 // AI dogrulayici: projenin kalbi.
 //
 //  ReportSubmitted (zincir) -> yuklenen icerigi contentHash ile bul -> KOD KONTROLLERI
-//    -> gecerse MODEL (fotograf + gorev sorusu + metadata + guncel hava + diger onayli tanik)
+//    -> gecerse MODEL (fotograf + gorev sorusu + metadata + salon takvimi + diger onayli tanik)
 //    -> { approved, confidence, reasons[] } -> verifier cuzdaniyla verifyReport(taskId, tanik, karar)
 //
 // Karar fonksiyonu (decide) yan etkisizdir ve bagimliliklari disaridan alir: testler modeli
@@ -13,7 +13,7 @@ import { chainEvents, refreshReport, verifyReportOnChain } from "../chain";
 import { byId, type Location } from "../locations";
 import { saveState } from "../persist";
 import { store, type TaskRec, type UploadRec, type Verification } from "../store";
-import { currentWeather, weatherLine, type Weather } from "../weather";
+import { scheduleLine } from "../schedule";
 import { witnessName } from "../views";
 import { runCodeChecks } from "./checks";
 import { askJson, type JsonRequest, type JsonResponse } from "./provider";
@@ -30,13 +30,13 @@ Güvenlik kuralı:
 
 Onay için hepsi sağlanmalı:
 1. Fotoğraf sorudaki yeri ve durumu gerçekten gösteriyor ve soruya cevap verecek kadar bilgi içeriyor.
-2. Fotoğraftaki hava, ışık ve mevsim, verilen güncel hava durumu ve saatle çelişmiyor (örneğin şu an kar yağıyorsa güneşli ve kuru bir sahne çelişkidir).
+2. Sahne (iç mekân, ışık, gün saati) verilen çekim zamanıyla çelişmiyor. Salon takvimi sadece bağlamdır: takvim eski ya da yanlış olabilir, fotoğraf takvimle çelişiyor diye reddetme (tanığın işi tam da bunu göstermek).
 3. Fotoğraf gerçek bir sahne: ekran görüntüsü, bir ekrandan ya da baskıdan yeniden çekilmiş fotoğraf, internetten alınmış ya da üretilmiş görsel değil.
 4. Varsa aynı görevin daha önce onaylanmış tanıklarıyla açık bir çelişki yok.
 
 Emin değilsen onaylama. confidence, kararına ne kadar güvendiğindir (0 ile 1 arası).
-reasons: 2-4 madde, her biri kısa tek bir Türkçe cümle; jüri ve kullanıcı bunları okuyacak.
-summary: fotoğraftan çıkan, soruya kısa Türkçe cevap (örneğin "Otopark yaklaşık %80 dolu"). Onaylamıyorsan neden kullanılamadığını yaz.`;
+reasons: 2-4 madde, her biri kısa tek bir İNGİLİZCE cümle; jüri ve kullanıcı bunları okuyacak.
+summary: fotoğraftan çıkan, soruya kısa İNGİLİZCE cevap (örneğin "Room A is full, about 40 people working"). Onaylamıyorsan neden kullanılamadığını yaz.`;
 
 export const VERDICT_SCHEMA = {
   type: "object",
@@ -68,7 +68,8 @@ export interface Decision {
 
 export interface DecideDeps {
   ask: (req: JsonRequest) => Promise<JsonResponse<ModelVerdict>>;
-  weather: (lat: number, lng: number) => Promise<Weather | null>;
+  /** salonun takvim satiri (bagilam); yoksa null */
+  context: (location: Location) => string | null;
   readPhoto: (path: string) => Buffer;
   aiMock: boolean;
   gpsMaxMeters: number;
@@ -103,7 +104,7 @@ export async function decide(input: DecideInput, deps: DecideDeps): Promise<Deci
     { gpsMaxMeters: deps.gpsMaxMeters, clockSkewMs: deps.clockSkewMs },
   );
   if (!checks.passed) {
-    return { approved: false, confidence: 1, reasons: checks.reasons, model: "kod-kontrolu", summary: "", stage: "code" };
+    return { approved: false, confidence: 1, reasons: checks.reasons, model: "code-checks", summary: "", stage: "code" };
   }
 
   // 2) Mock: kredi harcamadan arayuz gelistirmek icin sabit cevap
@@ -111,20 +112,20 @@ export async function decide(input: DecideInput, deps: DecideDeps): Promise<Deci
     return {
       approved: true,
       confidence: 0.9,
-      reasons: [...checks.reasons, "AI_MOCK: model çağrılmadı, sabit onay"],
+      reasons: [...checks.reasons, "AI_MOCK: model not called, fixed approval"],
       model: "mock",
-      summary: upload.note || "Sabit cevap (AI_MOCK)",
+      summary: upload.note || "Fixed answer (AI_MOCK)",
       stage: "mock",
     };
   }
 
   // 3) Model
-  const weather = location ? await deps.weather(location.lat, location.lng) : null;
+  const context = location ? deps.context(location) : null;
   const capturedLocal = new Date(upload.capturedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   const text = [
     `GÖREV SORUSU: ${task.question}`,
     `GÖREV KONUMU: ${location?.label ?? "bilinmiyor"}`,
-    `GÜNCEL HAVA (bağımsız kaynak, Open-Meteo): ${weather ? weatherLine(weather) : "alınamadı"}`,
+    `SALON TAKVİMİ (sadece bağlam, eski olabilir): ${context ?? "yok"}`,
     `ÇEKİM ZAMANI: ${capturedLocal} (Türkiye saati)`,
     `KOD KONTROLLERİ (geçti): ${checks.reasons.join("; ")}`,
     input.otherApproved.length
@@ -147,7 +148,7 @@ export async function decide(input: DecideInput, deps: DecideDeps): Promise<Deci
   const confidence = clamp01(Number(data.confidence));
   const reasons = (Array.isArray(data.reasons) ? data.reasons : []).map(String).filter(Boolean).slice(0, 5);
   const approved = data.approved === true && confidence >= MIN_CONFIDENCE;
-  if (data.approved === true && !approved) reasons.push(`Model emin değil (güven ${confidence.toFixed(2)} < ${MIN_CONFIDENCE})`);
+  if (data.approved === true && !approved) reasons.push(`Model is not confident enough (${confidence.toFixed(2)} < ${MIN_CONFIDENCE})`);
   return { approved, confidence, reasons, model, summary: String(data.summary ?? ""), stage: "model" };
 }
 
@@ -160,7 +161,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const realDeps: DecideDeps = {
   ask: (req) => askJson<ModelVerdict>(req),
-  weather: currentWeather,
+  context: (l) => scheduleLine(l.slug, l.label),
   readPhoto: (p) => readFileSync(p),
   aiMock: cfg.aiMock,
   gpsMaxMeters: cfg.gpsMaxMeters,
@@ -193,14 +194,14 @@ async function handleSubmitted(ev: { taskId: number; witness: Address; contentHa
     let decision: Decision;
     if (upload.taskId !== ev.taskId || upload.witness !== ev.witness.toLowerCase()) {
       decision = {
-        approved: false, confidence: 1, model: "kod-kontrolu", summary: "", stage: "code",
-        reasons: ["Zincirdeki hash başka bir tanığın ya da görevin raporuna ait"],
+        approved: false, confidence: 1, model: "code-checks", summary: "", stage: "code",
+        reasons: ["The on-chain hash belongs to another witness or task"],
       };
     } else {
       const otherApproved = store
         .reportsOf(ev.taskId)
         .filter((r) => r.status === "approved" && r.witness !== ev.witness.toLowerCase())
-        .map((r) => ({ name: witnessName(r.witness), summary: store.summaries.get(`${r.taskId}:${r.witness}`) ?? "(özet yok)" }));
+        .map((r) => ({ name: witnessName(r.witness), summary: store.summaries.get(`${r.taskId}:${r.witness}`) ?? "(no summary)" }));
       decision = await decide({ task, upload, location: byId(task.locationId), otherApproved }, realDeps);
     }
     console.log(`[verifier] gorev ${ev.taskId} ${witnessName(ev.witness)}: ${decision.approved ? "ONAY" : "RET"} (${decision.model}) ${decision.reasons.join(" | ")}`);

@@ -21,7 +21,7 @@ let signedAt = 0;
 
 function client(): typeof fetch {
   if (payFetch) return payFetch;
-  if (!cfg.agentPk) throw new Error("AGENT_PK yok: x402 alimi yapilamaz");
+  if (!cfg.agentPk) throw new Error("AGENT_PK missing: cannot buy over x402");
   const account = privateKeyToAccount(cfg.agentPk);
   const c = new x402Client()
     .register(cfg.x402Network as `${string}:${string}`, new ExactEvmScheme(account))
@@ -38,12 +38,12 @@ export async function buyCache<T = unknown>(url: string): Promise<Purchase<T>> {
   const done = Date.now();
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`x402 alimi basarisiz (${res.status}): ${body.slice(0, 200)}`);
+    throw new Error(`x402 purchase failed (${res.status}): ${body.slice(0, 200)}`);
   }
   const header = res.headers.get("PAYMENT-RESPONSE");
-  if (!header) throw new Error("PAYMENT-RESPONSE basligi yok");
+  if (!header) throw new Error("no PAYMENT-RESPONSE header");
   const settled = decodePaymentResponseHeader(header);
-  if (!settled.success) throw new Error(`odeme kesinlesmedi: ${settled.errorReason ?? "bilinmiyor"}`);
+  if (!settled.success) throw new Error(`payment not settled: ${settled.errorReason ?? "unknown"}`);
   return {
     data: (await res.json()) as T,
     paymentTxHash: settled.transaction as Hex,

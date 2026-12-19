@@ -3,7 +3,7 @@
 import { buyCache } from "../src/buyer";
 import { cfg } from "../src/config";
 
-const slug = process.argv[2] ?? "erciyes-otopark";
+const slug = process.argv[2] ?? "seminer-a";
 const base = cfg.publicUrl;
 
 const list = (await (await fetch(`${base}/now/${slug}`)).json()) as { witnessName: string; url: string; price: string }[];

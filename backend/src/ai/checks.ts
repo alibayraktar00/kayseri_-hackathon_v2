@@ -3,7 +3,7 @@
 //   1) captureSource "in-app-camera" mi?  (galeriden yuklenen eski foto -> Husnu)
 //   2) GPS konumu gorev noktasina yakin mi? (GPS_MAX_METERS)
 //   3) capturedAt gorev acildiktan sonra mi? (eski foto kullanilamaz)
-import { distanceMeters, type Location } from "../locations";
+import { distanceMeters, envKey, type Location } from "../locations";
 
 export interface CheckInput {
   captureSource: "in-app-camera" | "gallery";
@@ -17,7 +17,7 @@ export interface CheckInput {
 
 export interface CheckResult {
   passed: boolean;
-  reasons: string[];           // kullaniciya gosterilecek Turkce gerekceler
+  reasons: string[];           // kullaniciya gosterilecek gerekceler (Ingilizce: video ve web Ingilizce)
   distanceM: number | null;
 }
 
@@ -26,31 +26,35 @@ export function runCodeChecks(i: CheckInput, opts: { gpsMaxMeters: number; clock
   const oks: string[] = [];
 
   // 1) Kaynak
-  if (i.captureSource !== "in-app-camera") fails.push("Fotoğraf uygulama içi kamerayla çekilmemiş (galeriden yüklenmiş)");
-  else oks.push("Fotoğraf uygulama içi kamerayla çekilmiş");
+  if (i.captureSource !== "in-app-camera") fails.push("Not taken with the in-app camera (uploaded from the gallery)");
+  else oks.push("Taken with the in-app camera");
 
   // 2) Konum
   let distanceM: number | null = null;
   if (!i.location) {
-    fails.push("Görevin konumu bilinmiyor, GPS doğrulanamadı");
+    fails.push("Unknown task location, GPS could not be checked");
+  } else if (!i.location.configured) {
+    fails.push(`Task location coordinates are not configured (${envKey(i.location.slug)}), GPS could not be checked`);
+  } else if (!Number.isFinite(i.lat) || !Number.isFinite(i.lng)) {
+    fails.push("Photo has no valid GPS position");
   } else {
     distanceM = Math.round(distanceMeters({ lat: i.lat, lng: i.lng }, i.location));
     if (distanceM > opts.gpsMaxMeters)
-      fails.push(`Konum görev noktasından ${formatDistance(distanceM)} uzakta (sınır ${formatDistance(opts.gpsMaxMeters)})`);
-    else oks.push(`Konum görevle eşleşiyor (${formatDistance(distanceM)})`);
+      fails.push(`Location is ${formatDistance(distanceM)} away from the task (limit ${formatDistance(opts.gpsMaxMeters)})`);
+    else oks.push(`Location matches the task (${formatDistance(distanceM)} away)`);
   }
 
   // 3) Zaman: gorev acilmadan cekilmis foto, ya da sure bittikten sonra
   if (i.taskCreatedAt !== null) {
     const startMs = i.taskCreatedAt * 1000;
-    if (i.capturedAt < startMs - opts.clockSkewMs) fails.push("Fotoğraf görev açılmadan önce çekilmiş");
-    else if (i.capturedAt > i.deadline * 1000 + opts.clockSkewMs) fails.push("Fotoğraf görev süresi bittikten sonra çekilmiş");
-    else oks.push("Çekim zamanı görev süresi içinde");
+    if (i.capturedAt < startMs - opts.clockSkewMs) fails.push("Photo was captured before the task was opened");
+    else if (i.capturedAt > i.deadline * 1000 + opts.clockSkewMs) fails.push("Photo was captured after the task deadline");
+    else oks.push("Captured after the task opened, before the deadline");
   }
 
   return { passed: fails.length === 0, reasons: fails.length ? fails : oks, distanceM };
 }
 
 function formatDistance(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${m} m`;
+  return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`;
 }

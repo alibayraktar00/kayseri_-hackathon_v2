@@ -5,7 +5,7 @@ import { cfg } from "../src/config";
 import { bySlug } from "../src/locations";
 import { store, type ReportRec, type TaskRec } from "../src/store";
 
-const loc = bySlug("erciyes-otopark")!;
+const loc = bySlug("seminer-a")!;
 const now = 1_797_670_000;
 const HACER = "0x00000000000000000000000000000000000000aa";
 const HUSNU = "0x00000000000000000000000000000000000000bb";
@@ -23,14 +23,14 @@ describe("cacheEntries", () => {
   it("onayli + ozetli + taze raporlari, tanik basina en yenisini doner", () => {
     task(10);
     task(11);
-    task(12, bySlug("erciyes-yolu")!.locationId);
+    task(12, bySlug("seminer-b")!.locationId);
     report(10, HACER, "approved", now - 600, "eski");
     report(11, HACER, "approved", now - 60, "yeni");
     report(11, HUSNU, "rejected", now - 50, "galeri");
     report(12, HUSNU, "approved", now - 30, "baska konum");
     report(10, HUSNU, "approved", now - cfg.cacheTtlSeconds - 1, "suresi dolmus");
 
-    const e = cacheEntries("erciyes-otopark", now);
+    const e = cacheEntries("seminer-a", now);
     expect(e.map((x) => x.summary)).toEqual(["yeni"]);
     expect(e[0].expiresAt).toBe(now - 60 + cfg.cacheTtlSeconds);
   });

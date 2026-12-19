@@ -1,34 +1,40 @@
-// Demo konumlari (docs/arayuz.md §0). locationId = keccak256(toBytes(slug)).
-// Koordinatlar YAKLASIK; demo nerede cekilecekse .env'den ezilmeli:
-//   LOCATION_ERCIYES_OTOPARK=38.5306,35.4806
-// GPS kontrolu tanigin konumunu buradaki noktaya gore olcer (GPS_MAX_METERS).
+// Demo konumlari (docs/arayuz.md §0): etkinlik binasindaki iki salon. locationId = keccak256(toBytes(slug)).
+// Koordinat KODDA YOK, tahmin edilmez: binanin gercek konumu .env'den verilir:
+//   LOCATION_SEMINER_A=lat,lng   LOCATION_SEMINER_B=lat,lng
+// Verilmezse konum "ayarlanmamis" sayilir ve GPS kontrolu raporu reddeder (yanlis bir noktaya gore onay vermemek icin).
 import { keccak256, toBytes, type Hex } from "viem";
 import "./config"; // .env'in LOCATION_* okunmadan once yuklenmesi icin
 
 export interface Location {
   slug: string;
   label: string;
+  /** Tanikya sorulan varsayilan saha sorusu */
+  fieldQuestion: string;
   lat: number;
   lng: number;
+  /** .env'de koordinat verildi mi */
+  configured: boolean;
   locationId: Hex;
 }
 
-const DEFAULTS: { slug: string; label: string; lat: number; lng: number }[] = [
-  { slug: "erciyes-yolu", label: "Erciyes yolu", lat: 38.585, lng: 35.47 },
-  { slug: "erciyes-otopark", label: "Erciyes otoparkı", lat: 38.5306, lng: 35.4806 },
+const DEFAULTS: { slug: string; label: string; fieldQuestion: string }[] = [
+  { slug: "seminer-a", label: "Seminar Room A", fieldQuestion: "Is Seminar Room A empty right now?" },
+  { slug: "seminer-b", label: "Seminar Room B", fieldQuestion: "Is Seminar Room B empty right now?" },
 ];
 
-function override(slug: string): { lat: number; lng: number } | undefined {
-  const raw = process.env[`LOCATION_${slug.toUpperCase().replace(/-/g, "_")}`];
-  if (!raw) return undefined;
+export const envKey = (slug: string) => `LOCATION_${slug.toUpperCase().replace(/-/g, "_")}`;
+
+function coords(slug: string): { lat: number; lng: number; configured: boolean } {
+  const raw = process.env[envKey(slug)];
+  if (!raw) return { lat: 0, lng: 0, configured: false };
   const [lat, lng] = raw.split(",").map((s) => Number(s.trim()));
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error(`LOCATION_${slug} "lat,lng" biciminde olmali`);
-  return { lat, lng };
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error(`${envKey(slug)} "lat,lng" biciminde olmali`);
+  return { lat, lng, configured: true };
 }
 
 export const LOCATIONS: Location[] = DEFAULTS.map((d) => ({
   ...d,
-  ...override(d.slug),
+  ...coords(d.slug),
   locationId: keccak256(toBytes(d.slug)),
 }));
 

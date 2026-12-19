@@ -1,10 +1,10 @@
 // Yerel anvil'de /ask akisini uctan uca dener:
 //   soru -> plan -> (hava ucretsiz, sahaya gorev) -> Hacer ve Murat gorevleri cevaplar -> sentez -> /stats
-//   ENV_FILE=.env.anvil npx tsx scripts/ask-local.ts "Bugün Erciyes'e gitsem mi?"
+//   ENV_FILE=.env.anvil npx tsx scripts/ask-local.ts "I want to study. Is Seminar Room A empty right now?"
 import { bySlug } from "../src/locations";
 import { API, asWitness, env, waitFor } from "./witness-lib";
 
-const question = process.argv[2] ?? "Bugün Erciyes'e gitsem mi?";
+const question = process.argv[2] ?? "I want to study. Is Seminar Room A empty right now?";
 
 const res = await fetch(`${API}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }) });
 const ask = await res.json();

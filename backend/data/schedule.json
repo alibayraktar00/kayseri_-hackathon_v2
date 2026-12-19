@@ -1,0 +1,18 @@
+{
+  "_note": "DEMO takvimi: gercek bir rezervasyon sistemine bagli degil. Hafta ici dersler, hafta sonu bos.",
+  "seminer-a": {
+    "monday":    [{ "from": "09:00", "to": "12:00", "title": "Lecture" }, { "from": "13:00", "to": "17:00", "title": "Lecture" }],
+    "tuesday":   [{ "from": "09:00", "to": "12:00", "title": "Lecture" }, { "from": "13:00", "to": "17:00", "title": "Lecture" }],
+    "wednesday": [{ "from": "09:00", "to": "12:00", "title": "Lecture" }, { "from": "13:00", "to": "17:00", "title": "Lecture" }],
+    "thursday":  [{ "from": "09:00", "to": "12:00", "title": "Lecture" }, { "from": "13:00", "to": "17:00", "title": "Lecture" }],
+    "friday":    [{ "from": "09:00", "to": "12:00", "title": "Lecture" }],
+    "saturday": [],
+    "sunday": []
+  },
+  "seminer-b": {
+    "monday":    [{ "from": "10:00", "to": "12:00", "title": "Seminar" }],
+    "wednesday": [{ "from": "10:00", "to": "12:00", "title": "Seminar" }],
+    "saturday": [],
+    "sunday": []
+  }
+}
