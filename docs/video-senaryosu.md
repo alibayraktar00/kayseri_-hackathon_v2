@@ -31,7 +31,7 @@
 | **1:07–1:11** | Ekran kaydı: Ana sayfada cevap ve kaynakları | **Anlatıcı:** "The answer: don't go, it's packed. With proof." | Cevap metni · "Sources: 2 witnesses · on-chain [tx]" |
 | **1:11–1:17** | Ekran kaydı: **Aynı soru tekrar soruluyor** → plan: "Seminar Room A (verified 1 min ago) · bought via x402" → cevap anında | **Anlatıcı:** "Another agent asks a minute later. No new task: it buys the verified fact over x402, and the witness gets paid again." | "x402: 0.005 USDC straight to the witness · settled in **[ÖLÇÜLEN] ms**" |
 | **1:17–1:24** | Özet kartı (kurguda hazırlanır): Kim kazandı? | **Anlatıcı:** "Witnesses earn, the platform earns, cheating costs money. The contract holds the funds, prices the task and punishes fraud. That's why it lives on Monad: [ÖLÇÜLEN] transactions, under [ÖLÇÜLEN] cents in fees." | Hacer **+[ÖLÇÜLEN]** · Murat **+[ÖLÇÜLEN]** · Platform **+[ÖLÇÜLEN]** · Hüsnü **−0.50** (hesap: aşağıda) |
-| **1:24–1:30** | *(AI klip)* Hüsnü boş kahvehanede telefonuna bakıp kollarını kaldırıyor → kapanış kartı | **Hüsnü (TR):** "Monad'dan şikayetçiyim!" | Altyazı: *"I'm filing a complaint against Monad!"* · **Oradaki Adam** · repo · kontrat `0xcec3D2d659FB617AE59C30DfA87BAD9324C52a31` (Monad testnet) · "Next: Erciyes ski season pilot" |
+| **1:24–1:30** | *(AI klip)* Hüsnü boş kahvehanede telefonuna bakıp kollarını kaldırıyor → kapanış kartı | **Hüsnü (TR):** "Monad'dan şikayetçiyim!" | Altyazı: *"I'm filing a complaint against Monad!"* · **BeenThere** · repo · kontrat `0xcec3D2d659FB617AE59C30DfA87BAD9324C52a31` (Monad testnet) · "Next: Erciyes ski season pilot" |
 
 Toplam: 90 saniye. Hüsnü: ~15 sn. Gerçek ürün ve gerçek görüntü: ~75 sn.
 
