@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# 7 yeni TEST cuzdani olusturur ve ozel anahtarlari dogrudan .env dosyalarina yazar.
-# Ekrana sadece adresler basilir; anahtarlar terminale, sohbete ya da komut satirina dusmez.
+# 4 yeni TEST cuzdani olusturur: deployer, agent, verifier, treasury.
+# Ozel anahtarlar dogrudan .env dosyalarina yazilir; ekrana sadece adresler basilir.
+# Anahtarlar terminale, sohbete ya da komut satirina dusmez.
 #
 #   cd contracts && bash script/cuzdan-olustur.sh
 #
 # Yazdigi dosyalar (ikisi de .gitignore'da):
-#   contracts/.env : DEPLOYER_PK, TREASURY_PK, USDC/VERIFIER/TREASURY adresleri, RPC, WITNESS_STAKE
-#   backend/.env   : AGENT_PK, VERIFIER_PK, HACER_PK, HUSNU_PK, TANIK2_PK ve adresleri
+#   contracts/.env : DEPLOYER_PK, TREASURY_PK, VERIFIER_ADDRESS, TREASURY_ADDRESS, USDC_ADDRESS, RPC
+#   backend/.env   : AGENT_PK, VERIFIER_PK, TREASURY_ADDRESS, USDC_ADDRESS, RPC,
+#                    bos HACER/HUSNU/MURAT_ADDRESS satirlari (tanik cuzdanlari MetaMask'te olusturulur)
 # Mevcut bir .env'de anahtar varsa hicbir sey degistirmeden durur.
 set -euo pipefail
 
@@ -26,7 +28,7 @@ done
 [ -f "$C_ENV" ] || cp .env.example "$C_ENV"
 [ -f "$B_ENV" ] || cp ../backend/.env.example "$B_ENV"
 
-# Yeni anahtar cifti uret; "adres anahtar" olarak dondur (ekrana degil, degiskene)
+# Yeni anahtar cifti uret; "adres anahtar" satiri dondurur (ekrana degil, degiskene)
 new_wallet() {
   cast wallet new --eoa --json | node -e '
     let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
@@ -48,25 +50,32 @@ set_var() {
 }
 
 declare -A ADDR
-for role in DEPLOYER AGENT VERIFIER TREASURY HACER HUSNU TANIK2; do
+for role in DEPLOYER AGENT VERIFIER TREASURY; do
   read -r a k < <(new_wallet)
   ADDR[$role]="$a"
   case "$role" in
-    DEPLOYER|TREASURY) set_var "$C_ENV" "${role}_PK" "$k" ;;
-    *)                 set_var "$B_ENV" "${role}_PK" "$k" ;;
+    DEPLOYER|TREASURY) set_var "$C_ENV" "${role}_PK" "$k" ;;   # kontrat tarafi
+    AGENT|VERIFIER)    set_var "$B_ENV" "${role}_PK" "$k" ;;   # backend imzalar
   esac
-  set_var "$B_ENV" "${role}_ADDRESS" "$a"
   unset k
 done
 
+# contracts/.env
 set_var "$C_ENV" MONAD_TESTNET_RPC "$RPC"
 set_var "$C_ENV" USDC_ADDRESS "$USDC"
 set_var "$C_ENV" VERIFIER_ADDRESS "${ADDR[VERIFIER]}"
 set_var "$C_ENV" TREASURY_ADDRESS "${ADDR[TREASURY]}"
+
+# backend/.env
 set_var "$B_ENV" MONAD_TESTNET_RPC "$RPC"
 set_var "$B_ENV" USDC_ADDRESS "$USDC"
+set_var "$B_ENV" TREASURY_ADDRESS "${ADDR[TREASURY]}"
+for w in HACER HUSNU MURAT; do
+  grep -qE "^${w}_ADDRESS=" "$B_ENV" || set_var "$B_ENV" "${w}_ADDRESS" ""
+done
 
 echo "Olusturulan test cuzdanlari (sadece adresler):"
-for role in DEPLOYER AGENT VERIFIER TREASURY HACER HUSNU TANIK2; do
+for role in DEPLOYER AGENT VERIFIER TREASURY; do
   printf '  %-9s %s\n' "$role" "${ADDR[$role]}"
 done
+echo "Tanik adreslerini (Hacer, Husnu, Murat) backend/.env'deki *_ADDRESS satirlarina yazin."
