@@ -62,6 +62,18 @@ export const cfg = {
   x402RpcUrl: env("X402_RPC_URL", "https://testnet-rpc.monad.xyz"),
   cacheTtlSeconds: Number(env("CACHE_TTL_SECONDS", "900")),
 
+  // /ask'in actigi gorev (USDC 6 ondalik tam sayi). Varsayilan: 0,02'den baslar, blok basina +0,0005,
+  // en fazla 0,10; 2 tanik -> 0,20 USDC kilitlenir; 10 dakika.
+  task: {
+    startReward: BigInt(env("TASK_START_REWARD", "20000")),
+    rewardStepPerBlock: BigInt(env("TASK_REWARD_STEP", "500")),
+    maxReward: BigInt(env("TASK_MAX_REWARD", "100000")),
+    witnessesNeeded: Number(env("TASK_WITNESSES", "2")),
+    durationSeconds: Number(env("TASK_DURATION_SECONDS", "600")),
+  },
+  /** /stats'ta Ethereum karsilastirmasi icin (bos ise karsilastirma yapilmaz, tahmin uretilmez) */
+  ethRpcUrl: env("ETH_RPC_URL"),
+
   // AI
   aiProvider: (env("AI_PROVIDER", "gemini") === "claude" ? "claude" : "gemini") as "gemini" | "claude",
   geminiApiKey: env("GEMINI_API_KEY"),

@@ -23,6 +23,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { foundry, monadTestnet } from "viem/chains";
 import { cfg } from "./config";
 import { erc20Abi, oradakiAdamAbi } from "./abi";
+import { saveState } from "./persist";
 import { store, STATUS_BY_INDEX, type ReportRec } from "./store";
 
 // ------------------------------------------------------------------
@@ -152,7 +153,16 @@ export interface CreateTaskParams {
 }
 
 /** Ajan cuzdaniyla gorev acar. Butce icin USDC izni yetmiyorsa once approve eder. */
-export async function createTaskOnChain(p: CreateTaskParams): Promise<{ taskId: number; tx: SentTx; approveTx?: SentTx }> {
+// Gorev acma sirali: ayni anda iki gorev acilirsa (orn. /ask iki konu icin) allowance kontrolu
+// ve approve birbiriyle yarisir, ikinci createTask "allowance yetersiz" ile duser.
+let createQueue: Promise<unknown> = Promise.resolve();
+export function createTaskOnChain(p: CreateTaskParams): Promise<{ taskId: number; tx: SentTx; approveTx?: SentTx }> {
+  const run = createQueue.then(() => createTaskNow(p));
+  createQueue = run.catch(() => {});
+  return run;
+}
+
+async function createTaskNow(p: CreateTaskParams): Promise<{ taskId: number; tx: SentTx; approveTx?: SentTx }> {
   if (!agentWallet) throw new Error("AGENT_PK .env'de yok");
   if (!cfg.usdcAddress) throw new Error("USDC_ADDRESS .env'de yok");
   const budget = p.maxReward * BigInt(p.witnessesNeeded);
@@ -181,6 +191,11 @@ export async function createTaskOnChain(p: CreateTaskParams): Promise<{ taskId: 
   if (!mine) throw new Error("TaskCreated event'i bulunamadi");
   const taskId = Number(mine.args.taskId);
   await refreshTask(taskId, tx.hash);
+  for (const t of approveTx ? [approveTx, tx] : [tx]) {
+    store.payments.push({ kind: "createTask", txHash: t.hash, finalityMs: t.finalityMs, amount: 0n,
+      gasUsed: t.receipt.gasUsed, effectiveGasPrice: t.receipt.effectiveGasPrice, at: Date.now() });
+  }
+  saveState();
   return { taskId, tx, approveTx };
 }
 

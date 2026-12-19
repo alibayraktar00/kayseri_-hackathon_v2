@@ -9,12 +9,14 @@ import { BadRequest, saveReport } from "./reports";
 import { loadState, UPLOAD_DIR } from "./persist";
 import { store } from "./store";
 import { mountCache } from "./cache";
+import { askView, startAsk, startAskWatcher } from "./ask";
+import { statsJson } from "./stats";
 import { isOpen, taskDetailJson } from "./views";
 
 export const app = express();
 app.use(cors()); // web localhost:3000'den cagiriyor
 app.use(express.json({ limit: "100kb" }));
-// Sadece fotograflar sunulur; uploads/state.json (tanik konumlari) disariya acilmaz
+// Sadece fotograflar sunulur; uploads/state-*.json (tanik konumlari) disariya acilmaz
 app.use("/uploads", (req, res, next) =>
   /^\/[\w.-]+\.(jpe?g|png|webp)$/i.test(req.path) ? next() : res.status(404).json({ error: "not_found", message: "Bulunamadi" }),
 );
@@ -66,6 +68,31 @@ app.post("/reports", upload.single("photo"), (req, res) => {
 });
 
 // --- Hata yakalayici (multer boyut hatasi dahil) ---
+// Kullanici sorusu -> plan -> (ucretsiz | x402 onbellek | gorev) -> sentez
+app.post("/ask", async (req, res, next) => {
+  const question = typeof req.body?.question === "string" ? req.body.question.trim() : "";
+  if (!question || question.length > 300) return fail(res, 400, "invalid_field", "question 1-300 karakter olmali");
+  try {
+    res.json(askView(await startAsk(question)));
+  } catch (e) {
+    next(e);
+  }
+});
+
+app.get("/ask/:askId", (req, res) => {
+  const a = store.asks.get(String(req.params.askId));
+  if (!a) return fail(res, 404, "ask_not_found", "Boyle bir soru yok");
+  res.json(askView(a));
+});
+
+app.get("/stats", async (_req, res, next) => {
+  try {
+    res.json(await statsJson());
+  } catch (e) {
+    next(e);
+  }
+});
+
 // x402 onbellek satisi (GET /now/...)
 mountCache(app);
 
@@ -79,6 +106,7 @@ app.use((err: Error & { code?: string }, _req: Request, res: Response, _next: Ne
 if (!process.env.VITEST) {
   app.listen(cfg.port, () => console.log(`[http] http://localhost:${cfg.port} (chain ${chain.id})`));
   loadState(); // yuklenen raporlar ve AI kararlari (yeniden baslatmaya dayanikli)
+  startAskWatcher();
   startVerifier(); // indeksleyiciden once: ilk ReportSubmitted kacmasin
   startIndexer().catch((e) => console.error("[indexer] baslatilamadi:", e));
 }

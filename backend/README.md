@@ -38,14 +38,18 @@ src/
   reports.ts      POST /reports: fotoğrafı kaydeder, contentHash üretir
   locations.ts    demo konumları, locationId, mesafe hesabı
   index.ts        HTTP sunucu
-  persist.ts      yüklenen raporlar + AI kararları uploads/state.json'a (yeniden başlatmaya dayanıklı)
+  persist.ts      yüklenen raporlar, AI kararları, sorular ve ölçümler uploads/state-<chainId>.json'a (yeniden başlatmaya dayanıklı)
   weather.ts      Open-Meteo'dan güncel hava (anahtarsız)
   ai/checks.ts    kod kontrolleri: uygulama içi kamera, GPS mesafesi, çekim zamanı
   ai/provider.ts  Gemini (Interactions API) / Claude (messages.parse), düşük düşünme, JSON şema
+  ask.ts          POST /ask: planlayıcı (free/cache/task, kodla denetlenir), yürütme, sentezleyici
+  stats.ts        GET /stats: sadece ölçülen süreler ve makbuz ücretleri
   cache.ts        x402 önbellek satışı: vitrin + korumalı uç, payTo = tanık, settle süresi ölçümü
   buyer.ts        x402 alıcı (agent cüzdanı): wrapFetchWithPayment, PAYMENT-RESPONSE'tan tx hash
   ai/verifier.ts  karar (decide) + ReportSubmitted → verifyReport bağlantısı, sistem talimatı
 scripts/
+  witness-lib.ts  yerel scriptler için tanık yardımcıları
+  ask-local.ts    anvil'de /ask uçtan uca: ENV_FILE=.env.anvil npx tsx scripts/ask-local.ts "soru"
   smoke-local.ts  anvil'de uçtan uca duman testi
   x402-ornek.ts   Monad x402 rehberindeki örnek (sunucu + alıcı tek dosyada)
   buy-cache.ts    agent'la önbellekten satın alır, süreyi ölçer: npx tsx scripts/buy-cache.ts erciyes-otopark
@@ -63,8 +67,8 @@ uploads/          tanık fotoğrafları (gitignore'da)
 - [x] `ReportSubmitted` → doğrulayıcı → `verifyReport`
 - [x] Doğrulayıcı: kod kontrolleri (uygulama içi kamera, GPS mesafesi, zaman), ardından model, ardından JSON
 - [x] `GET /now/:locationSlug` ve x402 korumalı `GET /now/:locationSlug/:witness` (testnet'te gerçek ödeme, agent USDC'si gelince denenecek)
-- [ ] `POST /ask`: planlayıcı, ardından önbellekten satın alma veya `createTask`, ardından sentez
-- [ ] `GET /stats`: ölçülen kesinleşme süreleri ve ücretler (video için)
+- [x] `POST /ask`: planlayıcı, ardından önbellekten satın alma veya `createTask`, ardından sentez (önbellek alımı başarısızsa görev açar)
+- [x] `GET /stats`: ölçülen kesinleşme süreleri ve ücretler (video için), zincir başına ayrı kayıt
 - [x] `AI_MOCK=true` modu (kod kontrolleri yine çalışır; Hüsnü mock'ta da reddedilir)
 
 ## Doğrulayıcı kuralı (prompt injection)

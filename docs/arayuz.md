@@ -162,6 +162,14 @@ Görev kapanınca bonus alan dürüst tanığın raporunda:
 ```
 `decision`: `free` (ücretsiz kaynak) · `cache` (x402 ile önbellekten satın alındı) · `task` (sahaya görev açıldı)
 
+Gerçek davranış (backend):
+- `POST /ask` sadece planı bekler (~1-3 sn) ve hemen döner; konular `"status": "running"` ile başlar. Web `GET /ask/:askId`'i ~1 sn arayla yoklar.
+- `status`: `running` → `done` | `waiting_witnesses` (görev açıldı, tanık bekleniyor) | `failed` (`error` alanında sebep).
+- Ek alanlar (hepsi isteğe bağlı): `result` (bu konudan çıkan kısa bulgu), `fieldQuestion` (tanığa sorulan soru), `taskId` + `createTxHash` (task), `finalityMs` (cache: x402 ödeme süresi, task: createTask süresi), `note` (örn. önbellek alımı başarısız olduysa görev açıldığı yazar; bu durumda `decision` `task`'a döner), `error`.
+- En fazla 3 konu. `cache` sadece o konumda satılık taze rapor varsa seçilir; yoksa `task`.
+- Görev konusu, yeterli tanık onaylanınca ya da görev süresi bitip bekleyen doğrulama kalmayınca `done` olur. Bütün konular bitince `answer` dolar.
+- Hatalar: `400 invalid_field` (`question` boş ya da 300 karakterden uzun), `404 ask_not_found`.
+
 **`GET /ask/:askId`** → Aynı şekil. Bütün görevler bitince `answer` dolar:
 ```json
 "answer": {
@@ -230,11 +238,23 @@ Vitrinde sadece onaylı, AI özeti olan ve süresi (`submittedAt + 900 sn`) dolm
 **`GET /stats`**
 ```json
 {
-  "payments": { "count": 20, "totalMs": 1450, "avgFinalityMs": 620, "totalFeeMon": "0.0042" },
-  "ethereumComparison": { "gasPriceGwei": 0.0, "estimatedUsd": "0.00", "note": "o günkü gas fiyatıyla hesaplanır" }
+  "chainId": 10143,
+  "payments": { "count": 20, "totalMs": 16400, "avgFinalityMs": 820, "minFinalityMs": 610, "maxFinalityMs": 990,
+                "totalFeeMon": "0.0042", "gasUsed": "2073916" },
+  "byKind": {
+    "cache":      { "count": 1, "avgFinalityMs": 900, "...": "aynı alanlar" },
+    "verify":     { "count": 4, "...": "..." },
+    "createTask": { "count": 2, "...": "..." }
+  },
+  "x402": { "count": 1, "paidToWitnesses": "5000" },
+  "ethereumComparison": null
 }
 ```
 *(Rakamlar örnek. Videoya sadece gerçek ölçülen değerler yazılacak.)*
+
+- `payments`: backend'in ölçtüğü bütün zincir işlemleri (görev açma, doğrulama, x402 ödemesi). `finalityMs`: işlem gönderilip makbuz alınana kadar (`eth_sendRawTransactionSync`); x402'de facilitator'ın zincire yazma süresi. Ücret = makbuzdaki `gasUsed × effectiveGasPrice`, MON, string.
+- Tanıkların kendi işlemleri (`acceptTask`, `submitReport`) tarayıcıdan gittiği için burada yok.
+- `ethereumComparison`: backend'de `ETH_RPC_URL` verilirse `{ gasPriceGwei, sameGasFeeEth, note }` (aynı gas, Ethereum'un o anki gas fiyatıyla); verilmezse `null`. Tahmini dolar değeri üretilmez.
 
 ---
 

@@ -13,6 +13,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { createPublicClient, getAddress, http, isAddress, type Address, type Hex } from "viem";
 import { cfg } from "./config";
 import { bySlug } from "./locations";
+import { saveState } from "./persist";
 import { store, type ReportRec } from "./store";
 import { witnessName } from "./views";
 
@@ -103,11 +104,15 @@ export function mountCache(app: Express): void {
         payTo: ctx.requirements.payTo,
       };
       store.payments.push(rec);
+      saveState();
       console.log(`[x402] ${rec.amount} -> ${witnessName(rec.payTo)} tx ${rec.txHash} (${rec.finalityMs} ms)`);
       // Ucret olcumu icin makbuz (facilitator odedi ama gercek ag ucreti)
       x402Public
         .getTransactionReceipt({ hash: rec.txHash })
-        .then((r) => Object.assign(rec, { gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice }))
+        .then((r) => {
+          Object.assign(rec, { gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice });
+          saveState();
+        })
         .catch(() => {});
     });
 

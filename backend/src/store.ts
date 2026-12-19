@@ -79,6 +79,40 @@ export interface PaymentRec {
   payTo?: string;                    // x402: odemeyi alan tanik
 }
 
+/** /ask kaynagi: cevaba katkida bulunan onayli tanik raporu */
+export interface AskSource {
+  witnessName: string;
+  submittedAt: number;
+  contentHash: string;
+  txHash: string;                    // dogrulama (verifyReport) tx'i
+}
+
+export interface PlanItem {
+  topic: string;
+  decision: "free" | "cache" | "task";
+  locationSlug?: string;
+  fieldQuestion?: string;            // task: tanıga sorulan soru
+  status: "running" | "done" | "waiting_witnesses" | "failed";
+  result?: string;                   // bu konudan cikan bulgu (kisa metin)
+  error?: string;
+  note?: string;                     // orn. onbellek alimi basarisiz oldu, goreve gecildi
+  price?: string;                    // cache: odenen tutar
+  paymentTxHash?: string;            // cache: x402 odeme tx'i
+  finalityMs?: number;               // cache: odeme suresi; task: createTask suresi
+  taskId?: number;
+  createTxHash?: string;
+  sources?: AskSource[];
+}
+
+export interface AskRec {
+  askId: string;
+  question: string;
+  createdAt: number;
+  planner: string;                   // plani ureten model ya da "kural"
+  plan: PlanItem[];
+  answer: { text: string; sources: AskSource[] } | null;
+}
+
 const reportKey = (taskId: number, witness: string) => `${taskId}:${witness.toLowerCase()}`;
 
 export const store = {
@@ -87,7 +121,8 @@ export const store = {
   uploads: new Map<string, UploadRec>(), // contentHash (kucuk harf) -> upload
   // Zincirde olmayan ve yeniden baslatmada kaybolmamasi gerekenler (persist.ts diske yazar):
   verifications: new Map<string, Verification>(), // `${taskId}:${witness}` -> AI karari
-  summaries: new Map<string, string>(),           // `${taskId}:${witness}` -> fotograftan cikan kisa cevap
+  summaries: new Map<string, string>(),
+  asks: new Map<string, AskRec>(),           // `${taskId}:${witness}` -> fotograftan cikan kisa cevap
   payments: [] as PaymentRec[],
   currentBlock: 0n,
 
