@@ -33,24 +33,40 @@ export function usePoll<T>(fn: () => Promise<T>, ms = 1000, enabled = true) {
 
 const publicClient = config.useMock ? null : chainClient;
 
-/** Güncel blok numarası. Ödül sayacı bunu kullanır. */
+/** Gerçek modda RPC'den blok numarasını bu aralıkla okuruz (genel RPC hız sınırı: 429). */
+const BLOCK_SYNC_MS = 5000;
+
+/**
+ * Güncel blok numarası. Ödül sayacı bunu kullanır.
+ * Gerçek modda RPC'yi 5 sn'de bir okur, aradaki blokları 300 ms/blok ile tahmin eder:
+ * sayaç akıcı kalır, genel RPC'ye giden istek 10 kat azalır.
+ */
 export function useBlock(): number | null {
   const [block, setBlock] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
-    const tick = async () => {
+    let anchor: { block: number; at: number } | null = null;
+    const sync = async () => {
+      if (!publicClient) return;
       try {
-        const b = publicClient ? Number(await publicClient.getBlockNumber()) : mockBlock();
-        if (alive) setBlock(b);
+        anchor = { block: Number(await publicClient.getBlockNumber()), at: Date.now() };
       } catch {
         /* RPC geçici hata verirse bir sonraki turda tekrar denenir */
       }
     };
-    tick();
-    const id = setInterval(tick, publicClient ? 500 : BLOCK_MS);
+    const tick = () => {
+      const b = publicClient
+        ? anchor && anchor.block + Math.floor((Date.now() - anchor.at) / BLOCK_MS)
+        : mockBlock();
+      if (alive && b !== null) setBlock(b);
+    };
+    sync().then(tick);
+    const syncId = setInterval(sync, BLOCK_SYNC_MS);
+    const tickId = setInterval(tick, BLOCK_MS);
     return () => {
       alive = false;
-      clearInterval(id);
+      clearInterval(syncId);
+      clearInterval(tickId);
     };
   }, []);
   return block;

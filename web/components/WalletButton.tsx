@@ -9,7 +9,7 @@ import { connectWallet, txErrorMessage, usdcBalance, useWallet } from "@/lib/wal
 export function WalletButton() {
   const { address, wrongChain, connecting } = useWallet();
   const [error, setError] = useState<string | null>(null);
-  const { data: balance } = usePoll(async () => (address ? usdcBalance(address) : null), 1500, address !== null);
+  const { data: balance } = usePoll(async () => (address ? usdcBalance(address) : null), 4000, address !== null);
 
   if (!address) {
     return (

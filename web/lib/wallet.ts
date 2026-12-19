@@ -128,7 +128,7 @@ async function send(label: string, onStep: (s: TxStep) => void, write: () => Pro
   const hash = await write();
   const t0 = performance.now();
   onStep({ label: `${label}: waiting for Monad…`, hash });
-  const receipt = await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 100 });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 200 });
   if (receipt.status !== "success") throw new Error(`${label} reverted`);
   const confirmedMs = Math.round(performance.now() - t0);
   onStep({ label: `${label}: confirmed in ${confirmedMs} ms`, hash, confirmedMs });
