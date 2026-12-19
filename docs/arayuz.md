@@ -30,7 +30,9 @@ Kişi A: `contracts/` ve `backend/` · Kişi B: `web/`
 
 - Kaynak: `contracts/src/OradakiAdam.sol`
 - Adres: _deploy sonrası_ → `CONTRACT_ADDRESS`
-- ABI: `docs/abi/OradakiAdam.json` (Kişi A deploy sonrası koyar)
+- ABI: `docs/abi/OradakiAdam.json` (hazır, deploy'dan bağımsız)
+- Ağ (docs.monad.xyz'den doğrulandı): RPC `https://testnet-rpc.monad.xyz`, chain ID `10143`, testnet USDC `0x534b2f3a21130d7a60830c2df862319e593943a3` (6 ondalık, EIP-712 adı "USDC", sürüm "2")
+- Explorer: `https://testnet.monadvision.com` (Monad dokümanındaki adres. viem'in varsayılanı `testnet.monadexplorer.com` farklı, web `NEXT_PUBLIC_EXPLORER_URL` ile bunu kullanmalı)
 
 ### Kim hangi fonksiyonu çağırır?
 
@@ -125,6 +127,15 @@ Reddedilen raporda `payout` yerine:
 "slash": { "toTreasury": "250000", "toHonestWitnesses": "250000", "txHash": "0x..." }
 ```
 
+Görev kapanınca bonus alan dürüst tanığın raporunda:
+```json
+"bonus": { "amount": "125000", "txHash": "0x..." }
+```
+
+- `contentHash`, `photoUrl`, `submittedAt`: rapor gönderilmeden önce (`accepted`) `null`.
+- `verification`: AI kararı verilene kadar yok. `payout`, `slash`, `bonus`: ilgili olay olmadıysa yok.
+- Görev kapandıysa `Task`'ta ek olarak `"refundedToAsker": "80000"` (ajana dönen kullanılmayan bütçe).
+
 ---
 
 ## 3. Endpoint'ler (backend, varsayılan `http://localhost:4000`)
@@ -138,6 +149,7 @@ Reddedilen raporda `payout` yerine:
 // cevap
 {
   "askId": "a1",
+  "question": "Bugün Erciyes'e gitsem mi?",
   "plan": [
     { "topic": "Hava durumu", "decision": "free", "status": "done" },
     { "topic": "Yol buz durumu", "decision": "cache", "locationSlug": "erciyes-yolu",
@@ -162,9 +174,11 @@ Reddedilen raporda `payout` yerine:
 
 ### Tanık akışı
 
-**`GET /tasks?status=open`** → `Task[]`
+**`GET /tasks?status=open`** → `(Task + "reports": Report[])[]`, en yeni görev başta. `open` = kapanmamış ve süresi dolmamış. `status` verilmezse bütün görevler.
 
-**`GET /tasks/:taskId`** → `Task` + `"reports": Report[]`
+**`GET /tasks/:taskId`** → `Task` + `"reports": Report[]` (yoksa `404 task_not_found`)
+
+**`GET /health`** → `{ ok, chainId, contract, currentBlock, indexer: { running, lastBlock, lastError }, aiProvider, aiMock }` (hata ayıklama için)
 
 **`POST /reports`** (multipart/form-data)
 
@@ -183,6 +197,8 @@ Cevap:
 { "contentHash": "0x..." }
 ```
 `contentHash = keccak256(JSON.stringify({ taskId, witness, photoSha256, lat, lng, capturedAt, note }))`
+
+Kesin biçim (backend `src/reports.ts`): alan sırası yukarıdaki gibi. `witness` küçük harf. `photoSha256` yüklenen dosyanın sha256'sı, küçük harf hex, `0x`'siz. `note` gönderilmezse `""`. `taskId`, `lat`, `lng`, `capturedAt` sayı. Hatalı alanlarda `400` ve `{ error: "invalid_field" | "missing_photo" | "invalid_photo", message }`.
 
 Sonra **web**, tanık cüzdanıyla `submitReport(taskId, contentHash)` çağırır. Backend `ReportSubmitted` event'ini görünce doğrulamayı başlatır. Web `GET /tasks/:taskId` ile sonucu izler.
 
