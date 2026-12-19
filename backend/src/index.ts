@@ -3,7 +3,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { cfg } from "./config";
-import { chain, indexer, startIndexer } from "./chain";
+import { chain, indexer, startIndexer, startRefunder } from "./chain";
 import { startVerifier } from "./ai/verifier";
 import { BadRequest, saveReport } from "./reports";
 import { loadState, UPLOAD_DIR } from "./persist";
@@ -109,4 +109,5 @@ if (!process.env.VITEST) {
   startAskWatcher();
   startVerifier(); // indeksleyiciden once: ilk ReportSubmitted kacmasin
   startIndexer().catch((e) => console.error("[indexer] baslatilamadi:", e));
+  startRefunder();
 }

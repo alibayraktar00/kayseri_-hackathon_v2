@@ -11,6 +11,7 @@ import {
   defineChain,
   encodeFunctionData,
   http,
+  keccak256,
   type Account,
   type Address,
   type Hex,
@@ -42,11 +43,18 @@ export const chain: Chain =
           rpcUrls: { default: { http: [cfg.rpcUrl] } },
         });
 
-export const publicClient = createPublicClient({ chain, transport: http(cfg.rpcUrl), pollingInterval: 250 });
+// Okumalar: genel testnet RPC'si 429 (hiz siniri) verebilir; viem 429'u ussel bekleyerek
+// yeniden dener (0,4 s, 0,8 s, 1,6 s ... toplam ~25 s).
+const readTransport = () => http(cfg.rpcUrl, { retryCount: 6, retryDelay: 400 });
+export const publicClient = createPublicClient({ chain, transport: readTransport(), pollingInterval: 250 });
+
+// Imzali islem gonderimi yeniden denemesiz: denemeyi writeTimed kendisi yapar ve kesinlesme
+// saatini her denemede sifirlar (bekleme suresi olcume girmesin, videodaki rakam durust kalsin).
+const sendClient = createPublicClient({ chain, transport: http(cfg.rpcUrl, { retryCount: 0 }) });
 
 type Wallet = WalletClient<Transport, Chain, Account>;
 const makeWallet = (pk?: Hex): Wallet | undefined =>
-  pk ? createWalletClient({ account: privateKeyToAccount(pk), chain, transport: http(cfg.rpcUrl) }) : undefined;
+  pk ? createWalletClient({ account: privateKeyToAccount(pk), chain, transport: readTransport() }) : undefined;
 
 export const verifierWallet = makeWallet(cfg.verifierPk);
 export const agentWallet = makeWallet(cfg.agentPk);
@@ -82,9 +90,36 @@ function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
 
 let syncSupported: boolean | undefined; // ilk denemede ogrenilir
 
+const errText = (e: unknown) => String((e as { message?: string })?.message ?? e).toLowerCase();
+
 function isMethodMissing(e: unknown): boolean {
-  const msg = String((e as { message?: string })?.message ?? e).toLowerCase();
-  return /method not found|not supported|does not exist|unsupported method|-32601|not available/.test(msg);
+  return /method not found|not supported|does not exist|unsupported method|-32601|not available/.test(errText(e));
+}
+
+/** RPC hiz siniri: islem dugume hic ulasmadi, ayni imzali islemi tekrar gondermek guvenli. */
+function isRateLimited(e: unknown): boolean {
+  return /429|rate limit|too many requests/.test(errText(e));
+}
+
+/** Onceki deneme aslinda dugume ulasmis: islem havuzda ya da zincirde. Makbuz hash'le beklenir. */
+function isAlreadyKnown(e: unknown): boolean {
+  return /already known|already imported|known transaction|nonce too low/.test(errText(e));
+}
+
+const SEND_ATTEMPTS = 7; // sleep() asagida, indeksleyicinin yaninda tanimli
+
+/** 429'da ussel bekleyerek yeniden dener; diger hatalari oldugu gibi firlatir. */
+async function retryOn429<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (!isRateLimited(e) || i >= SEND_ATTEMPTS - 1) throw e;
+      const wait = 500 * 2 ** i;
+      console.warn(`[chain] ${label}: RPC 429, ${wait} ms sonra tekrar (${i + 1}/${SEND_ATTEMPTS - 1})`);
+      await sleep(wait);
+    }
+  }
 }
 
 /**
@@ -99,31 +134,48 @@ export async function writeTimed(
   return serial(wallet.account.address, async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = call as any;
-    await publicClient.simulateContract({ ...c, account: wallet.account });
+    await retryOn429(`${call.functionName} simulate`, () => publicClient.simulateContract({ ...c, account: wallet.account }));
     const data = encodeFunctionData({ abi: c.abi, functionName: c.functionName, args: c.args });
-    const prepared = await wallet.prepareTransactionRequest({ to: call.address, data, chain, account: wallet.account });
+    const prepared = await retryOn429(`${call.functionName} prepare`, () =>
+      wallet.prepareTransactionRequest({ to: call.address, data, chain, account: wallet.account }),
+    );
     const serialized = await wallet.signTransaction(prepared as never);
+    const label = `${call.functionName}`;
+    let t0 = 0; // her denemede sifirlanir: olcum sadece basarili denemenin ag gidis-donusu
 
-    if (syncSupported !== false) {
-      const t0 = performance.now();
+    // Ayni imzali islem (ayni nonce) tekrar gonderilir: cift harcama olmaz.
+    const finish = async (hash: Hex, sync: boolean, receipt?: TransactionReceipt): Promise<SentTx> => {
+      const r = receipt ?? (await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 100 }));
+      const finalityMs = Math.round(performance.now() - t0);
+      if (r.status !== "success") throw new Error(`islem revert etti: ${hash}`);
+      return { hash, receipt: r, finalityMs, sync };
+    };
+
+    for (let i = 0; ; i++) {
+      t0 = performance.now();
       try {
-        const receipt = await publicClient.sendRawTransactionSync({ serializedTransaction: serialized });
-        const finalityMs = Math.round(performance.now() - t0);
-        syncSupported = true;
-        if (receipt.status !== "success") throw new Error(`islem revert etti: ${receipt.transactionHash}`);
-        return { hash: receipt.transactionHash, receipt, finalityMs, sync: true };
+        if (syncSupported !== false) {
+          try {
+            const receipt = await sendClient.sendRawTransactionSync({ serializedTransaction: serialized });
+            syncSupported = true;
+            return await finish(receipt.transactionHash, true, receipt);
+          } catch (e) {
+            if (!isMethodMissing(e)) throw e;
+            syncSupported = false;
+            console.warn("[chain] eth_sendRawTransactionSync yok, makbuz beklenerek olculecek");
+            t0 = performance.now();
+          }
+        }
+        const hash = await sendClient.sendRawTransaction({ serializedTransaction: serialized });
+        return await finish(hash, false);
       } catch (e) {
-        if (!isMethodMissing(e)) throw e;
-        syncSupported = false;
-        console.warn("[chain] eth_sendRawTransactionSync yok, makbuz beklenerek olculecek");
+        if (isAlreadyKnown(e) && i > 0) return finish(keccak256(serialized), false);
+        if (!isRateLimited(e) || i >= SEND_ATTEMPTS - 1) throw e;
+        const wait = 500 * 2 ** i;
+        console.warn(`[chain] ${label}: RPC 429, ${wait} ms sonra tekrar (${i + 1}/${SEND_ATTEMPTS - 1})`);
+        await sleep(wait);
       }
     }
-    const t0 = performance.now();
-    const hash = await publicClient.sendRawTransaction({ serializedTransaction: serialized });
-    const receipt = await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 100 });
-    const finalityMs = Math.round(performance.now() - t0);
-    if (receipt.status !== "success") throw new Error(`islem revert etti: ${hash}`);
-    return { hash, receipt, finalityMs, sync: false };
   });
 }
 
@@ -323,6 +375,40 @@ async function handle(log: OaLog): Promise<void> {
 }
 
 /** Arka planda calisir; hata olursa loglar ve devam eder. */
+// ------------------------------------------------------------------
+// Otomatik iade: suresi dolup kapanmamis, agent'in actigi gorevler
+// ------------------------------------------------------------------
+// Gorev kontenjani dolmadan suresi biterse kontrat kendiliginden kapanmaz; kullanilmayan butce
+// ancak gorevi acan refund() cagirinca doner. Bu olmazsa her yarim kalan prova agent'in
+// USDC'sini kilitli birakir. Zincir saati yerel saatten biraz geride olabilir: 15 sn pay.
+const refunding = new Set<number>();
+
+export function startRefunder(everyMs = 30_000): void {
+  if (!agentWallet || !cfg.contractAddress) return;
+  const wallet = agentWallet;
+  const me = wallet.account.address.toLowerCase();
+  const tick = async () => {
+    const now = Math.floor(Date.now() / 1000);
+    for (const t of [...store.tasks.values()]) {
+      if (t.closed || now <= t.deadline + 15 || t.asker.toLowerCase() !== me || refunding.has(t.taskId)) continue;
+      refunding.add(t.taskId);
+      try {
+        const tx = await writeTimed(wallet, {
+          address: contract(), abi: oradakiAdamAbi, functionName: "refund", args: [BigInt(t.taskId)],
+        });
+        console.log(`[refund] gorev ${t.taskId} kapatildi, kullanilmayan butce agent'a dondu (tx ${tx.hash})`);
+      } catch (e) {
+        console.warn(`[refund] gorev ${t.taskId}: ${errText(e).split("\n")[0]}`);
+      } finally {
+        await refreshTask(t.taskId).catch(() => undefined); // "zaten kapali" ise de zincirden guncellenir
+        refunding.delete(t.taskId);
+      }
+    }
+  };
+  setInterval(() => void tick(), everyMs);
+  console.log(`[refund] suresi dolan gorevler ${everyMs / 1000} sn'de bir kontrol ediliyor`);
+}
+
 export async function startIndexer(): Promise<void> {
   if (!cfg.contractAddress) {
     console.warn("[indexer] CONTRACT_ADDRESS yok: zincir dinlenmiyor (sadece bos listeler donecek)");
