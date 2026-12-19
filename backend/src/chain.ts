@@ -10,6 +10,7 @@ import {
   createWalletClient,
   defineChain,
   encodeFunctionData,
+  fallback,
   http,
   keccak256,
   type Account,
@@ -40,17 +41,29 @@ export const chain: Chain =
           id: cfg.chainId,
           name: `chain-${cfg.chainId}`,
           nativeCurrency: { name: "MON", symbol: "MON", decimals: 18 },
-          rpcUrls: { default: { http: [cfg.rpcUrl] } },
+          rpcUrls: { default: { http: [cfg.rpcUrl.split(",")[0].trim()] } },
         });
 
 // Okumalar: genel testnet RPC'si 429 (hiz siniri) verebilir; viem 429'u ussel bekleyerek
 // yeniden dener (0,4 s, 0,8 s, 1,6 s ... toplam ~25 s).
-const readTransport = () => http(cfg.rpcUrl, { retryCount: 6, retryDelay: 400 });
+// MONAD_TESTNET_RPC virgulle ayrilmis birden fazla adres alabilir: biri 429/hata verirse
+// viem siradakine gecer (etkinlik aginda tek saglayicinin limiti hep doluyor).
+const rpcUrls = cfg.rpcUrl.split(",").map((u) => u.trim()).filter(Boolean);
+const readTransport = () =>
+  rpcUrls.length > 1
+    ? fallback(rpcUrls.map((u) => http(u, { retryCount: 1, retryDelay: 300 })), { retryCount: 4, retryDelay: 500 })
+    : http(rpcUrls[0], { retryCount: 6, retryDelay: 400 });
 export const publicClient = createPublicClient({ chain, transport: readTransport(), pollingInterval: 250 });
 
 // Imzali islem gonderimi yeniden denemesiz: denemeyi writeTimed kendisi yapar ve kesinlesme
 // saatini her denemede sifirlar (bekleme suresi olcume girmesin, videodaki rakam durust kalsin).
-const sendClient = createPublicClient({ chain, transport: http(cfg.rpcUrl, { retryCount: 0 }) });
+const sendClient = createPublicClient({
+  chain,
+  transport:
+    rpcUrls.length > 1
+      ? fallback(rpcUrls.map((u) => http(u, { retryCount: 0 })), { retryCount: 0 })
+      : http(rpcUrls[0], { retryCount: 0 }),
+});
 
 type Wallet = WalletClient<Transport, Chain, Account>;
 const makeWallet = (pk?: Hex): Wallet | undefined =>
