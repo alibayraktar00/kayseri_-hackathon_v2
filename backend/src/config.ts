@@ -88,6 +88,8 @@ export const cfg = {
   clockSkewMs: Number(env("CLOCK_SKEW_MS", "120000")),
 
   witnessNames: witnessNames(),
+  /** genel testnet RPC hiz siniri (429) icin: tur basina 2 istek */
+  indexerPollMs: Number(env("INDEXER_POLL_MS", "1000")),
 };
 
 export type Config = typeof cfg;

@@ -348,8 +348,8 @@ export async function startIndexer(): Promise<void> {
     } catch (e) {
       indexer.lastError = String((e as Error).message ?? e).slice(0, 300);
       console.error("[indexer]", indexer.lastError);
-      await sleep(1500);
+      await sleep(3000); // genel RPC 429 verirse yavasla
     }
-    await sleep(400);
+    await sleep(cfg.indexerPollMs);
   }
 }
