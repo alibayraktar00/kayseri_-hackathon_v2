@@ -6,12 +6,11 @@
 // Hash zincire yazildigi icin, fotograf ya da konum sonradan degistirilirse uyusmaz.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { isAddress, keccak256, toBytes, type Address, type Hex } from "viem";
 import { cfg } from "./config";
+import { saveState, UPLOAD_DIR } from "./persist";
 import { store, type UploadRec } from "./store";
-
-export const UPLOAD_DIR = path.resolve(process.cwd(), "uploads");
+import path from "node:path";
 
 export interface ReportFields {
   taskId: number;
@@ -90,5 +89,6 @@ export function saveReport(body: Record<string, unknown>, photo: { buffer: Buffe
     receivedAt: Date.now(),
   };
   store.uploads.set(contentHash.toLowerCase(), rec);
+  saveState();
   return rec;
 }

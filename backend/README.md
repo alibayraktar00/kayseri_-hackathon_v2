@@ -38,8 +38,14 @@ src/
   reports.ts      POST /reports: fotoğrafı kaydeder, contentHash üretir
   locations.ts    demo konumları, locationId, mesafe hesabı
   index.ts        HTTP sunucu
+  persist.ts      yüklenen raporlar + AI kararları uploads/state.json'a (yeniden başlatmaya dayanıklı)
+  weather.ts      Open-Meteo'dan güncel hava (anahtarsız)
+  ai/checks.ts    kod kontrolleri: uygulama içi kamera, GPS mesafesi, çekim zamanı
+  ai/provider.ts  Gemini (Interactions API) / Claude (messages.parse), düşük düşünme, JSON şema
+  ai/verifier.ts  karar (decide) + ReportSubmitted → verifyReport bağlantısı, sistem talimatı
 scripts/
   smoke-local.ts  anvil'de uçtan uca duman testi
+  try-verifier.ts tek fotoğrafı gerçek modelle dener: npx tsx scripts/try-verifier.ts foto.jpg in-app-camera
 test/             vitest
 uploads/          tanık fotoğrafları (gitignore'da)
 ```
@@ -50,12 +56,12 @@ uploads/          tanık fotoğrafları (gitignore'da)
 
 - [x] `POST /reports`: fotoğrafı kaydet, hash'i dön
 - [x] Kontrat event'lerini dinle, `GET /tasks`, `GET /tasks/:taskId`
-- [ ] `ReportSubmitted` → doğrulayıcı → `verifyReport`
-- [ ] Doğrulayıcı: kod kontrolleri (uygulama içi kamera, GPS mesafesi, zaman), ardından model, ardından JSON
+- [x] `ReportSubmitted` → doğrulayıcı → `verifyReport`
+- [x] Doğrulayıcı: kod kontrolleri (uygulama içi kamera, GPS mesafesi, zaman), ardından model, ardından JSON
 - [ ] `GET /now/:locationSlug` ve x402 korumalı `GET /now/:locationSlug/:witness`
 - [ ] `POST /ask`: planlayıcı, ardından önbellekten satın alma veya `createTask`, ardından sentez
 - [ ] `GET /stats`: ölçülen kesinleşme süreleri ve ücretler (video için)
-- [ ] `AI_MOCK=true` modu
+- [x] `AI_MOCK=true` modu (kod kontrolleri yine çalışır; Hüsnü mock'ta da reddedilir)
 
 ## Doğrulayıcı kuralı (prompt injection)
 

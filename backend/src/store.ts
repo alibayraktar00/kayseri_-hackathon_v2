@@ -67,9 +67,9 @@ export interface UploadRec {
   receivedAt: number;                // ms
 }
 
-/** Bir x402 odemesinin olcumu (/stats icin). */
+/** Bir zincir isleminin olcumu (/stats icin): x402 odemesi, dogrulama ya da gorev acma. */
 export interface PaymentRec {
-  kind: "cache";
+  kind: "cache" | "verify" | "createTask";
   txHash: Hex | null;
   finalityMs: number;
   amount: bigint;
@@ -84,6 +84,9 @@ export const store = {
   tasks: new Map<number, TaskRec>(),
   reports: new Map<string, ReportRec>(),
   uploads: new Map<string, UploadRec>(), // contentHash (kucuk harf) -> upload
+  // Zincirde olmayan ve yeniden baslatmada kaybolmamasi gerekenler (persist.ts diske yazar):
+  verifications: new Map<string, Verification>(), // `${taskId}:${witness}` -> AI karari
+  summaries: new Map<string, string>(),           // `${taskId}:${witness}` -> fotograftan cikan kisa cevap
   payments: [] as PaymentRec[],
   currentBlock: 0n,
 

@@ -4,14 +4,20 @@ import express, { type NextFunction, type Request, type Response } from "express
 import multer from "multer";
 import { cfg } from "./config";
 import { chain, indexer, startIndexer } from "./chain";
-import { BadRequest, saveReport, UPLOAD_DIR } from "./reports";
+import { startVerifier } from "./ai/verifier";
+import { BadRequest, saveReport } from "./reports";
+import { loadState, UPLOAD_DIR } from "./persist";
 import { store } from "./store";
 import { isOpen, taskDetailJson } from "./views";
 
 export const app = express();
 app.use(cors()); // web localhost:3000'den cagiriyor
 app.use(express.json({ limit: "100kb" }));
-app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "1h" }));
+// Sadece fotograflar sunulur; uploads/state.json (tanik konumlari) disariya acilmaz
+app.use("/uploads", (req, res, next) =>
+  /^\/[\w.-]+\.(jpe?g|png|webp)$/i.test(req.path) ? next() : res.status(404).json({ error: "not_found", message: "Bulunamadi" }),
+);
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "1h", dotfiles: "deny" }));
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
 
@@ -68,5 +74,7 @@ app.use((err: Error & { code?: string }, _req: Request, res: Response, _next: Ne
 // Test ortaminda (vitest) sunucu ve indeksleyici otomatik baslamaz
 if (!process.env.VITEST) {
   app.listen(cfg.port, () => console.log(`[http] http://localhost:${cfg.port} (chain ${chain.id})`));
+  loadState(); // yuklenen raporlar ve AI kararlari (yeniden baslatmaya dayanikli)
+  startVerifier(); // indeksleyiciden once: ilk ReportSubmitted kacmasin
   startIndexer().catch((e) => console.error("[indexer] baslatilamadi:", e));
 }

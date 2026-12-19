@@ -41,6 +41,7 @@ export function taskJson(t: TaskRec) {
 
 export function reportJson(r: ReportRec) {
   const upload = r.contentHash ? store.uploadByHash(r.contentHash) : undefined;
+  const verification = r.verification ?? store.verifications.get(`${r.taskId}:${r.witness.toLowerCase()}`);
   return {
     taskId: r.taskId,
     witness: r.witness.toLowerCase(),
@@ -52,9 +53,7 @@ export function reportJson(r: ReportRec) {
     photoUrl: upload?.photoUrl ?? null,
     submittedAt: r.submittedAt,
     reputation: r.reputation,
-    ...(r.verification && {
-      verification: { ...r.verification, txHash: r.verification.txHash ?? "" },
-    }),
+    ...(verification && { verification: { ...verification, txHash: verification.txHash ?? "" } }),
     ...(r.payout && {
       payout: { paidToWitness: r.payout.paidToWitness.toString(), fee: r.payout.fee.toString(), txHash: r.payout.txHash },
     }),
