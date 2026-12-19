@@ -4,12 +4,12 @@ Foundry projesi. Kontratın ayrıntılı tasarımı: [`../docs/kontrat-tasarimi.
 
 ## Kurulum
 
-Organizatörlerin önerdiği **Monad Foundry** (Monad'a özel Foundry sürümü). Windows'ta Git Bash veya WSL içinde:
+Monad dokümanı artık standart Foundry'yi öneriyor (eski `foundry.category.xyz` kurulumu yerine). Windows'ta Git Bash veya WSL içinde:
 
 ```bash
-curl -L https://foundry.category.xyz | bash
-# sonra çıktıda yazan kurulum komutunu çalıştır, terminali yeniden aç
-forge --version
+curl -L https://foundry.paradigm.xyz | bash
+foundryup
+forge --version   # 1.11.0 ile test edildi
 ```
 
 Rehber: docs.monad.xyz → Guides → Deploy a Contract (Monad Foundry)
