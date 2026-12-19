@@ -29,3 +29,7 @@ backend/uploads/
 Thumbs.db
 .vscode/
 .idea/
+
+# TypeScript / Next.js uretilen dosyalar
+*.tsbuildinfo
+next-env.d.ts
