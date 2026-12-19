@@ -50,6 +50,12 @@ cd backend && npm ci && npm run dev
 cd web && npm ci && npm run dev   # http://localhost:3000 (/ = agent, /witness = witness app)
 ```
 
+## Canlı demo (Vercel)
+
+Vercel'deki site **demo modunda** çalışır (`NEXT_PUBLIC_USE_MOCK=true`): veriler tarayıcıda simüle edilir, zincire ve backend'e bağlanmaz. Üst menüde "DEMO MODE · simulated data" etiketi bunu gösterir. Gerçek akış (Monad testnet, Claude doğrulaması, USDC ödemeleri) backend yerelde çalışırken `NEXT_PUBLIC_USE_MOCK=false` ile görülür; videodaki kayıtlar bu gerçek moddan alındı.
+
+*The Vercel site runs in demo mode: data is simulated in the browser. The real flow on Monad testnet needs the backend running locally (see below).*
+
 ## Repo yapısı
 
 | Klasör | İçerik | Sorumlu |

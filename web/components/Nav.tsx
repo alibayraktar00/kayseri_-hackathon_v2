@@ -33,7 +33,7 @@ export function Nav() {
           <>
             <span className="pill">platform earned {usdc(earned ?? "0")} USDC</span>
             <span className="pill warn" title="Data is simulated in the browser. Set NEXT_PUBLIC_USE_MOCK=false for testnet.">
-              MOCK
+              DEMO MODE · simulated data
             </span>
           </>
         ) : (
