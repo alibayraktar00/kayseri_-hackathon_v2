@@ -19,7 +19,7 @@ export function Nav() {
   return (
     <header className="nav">
       <Link href="/" className="brand">
-        Oradaki Adam <span className="brand-sub">the man on the spot</span>
+        BeenThere <span className="brand-sub">AI knows the past. We know the present.</span>
       </Link>
       <nav>
         {LINKS.map((l) => (

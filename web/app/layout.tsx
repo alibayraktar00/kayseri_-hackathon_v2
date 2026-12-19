@@ -3,7 +3,7 @@ import { Nav } from "@/components/Nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Oradaki Adam",
+  title: "BeenThere",
   description: "AI knows the past. It can't know the present. A verification market for live, real-world information on Monad.",
 };
 
