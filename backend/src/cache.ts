@@ -128,7 +128,7 @@ export function mountCache(app: Express): void {
             price: { amount: priceJson(), asset: cfg.x402Asset, extra: { name: "USDC", version: "2" } },
             maxTimeoutSeconds: 120,
           },
-          description: "Oradaki Adam: dogrulanmis taze saha raporu",
+          description: "BeenThere: dogrulanmis taze saha raporu",
           mimeType: "application/json",
         },
       },

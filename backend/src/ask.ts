@@ -33,7 +33,7 @@ export interface PlannedTopic {
   fieldQuestion: string | null;
 }
 
-export const PLANNER_SYSTEM = `Sen "Oradaki Adam" ajanının planlayıcısısın. Kullanıcı etkinlik binasındaki salonlar hakkında soruyor. Cevap için gereken bilgiyi en fazla 3 konuya böl ve her konu için en ucuz kaynağı seç:
+export const PLANNER_SYSTEM = `Sen "BeenThere" ajanının planlayıcısısın. Kullanıcı etkinlik binasındaki salonlar hakkında soruyor. Cevap için gereken bilgiyi en fazla 3 konuya böl ve her konu için en ucuz kaynağı seç:
 - "free": ücretsiz kaynak = salonun ders/rezervasyon takvimi. Ucuz ama eski olabilir: takvim boş dese de salonda şu an biri olabilir.
 - "cache": o salon için son 15 dakikada doğrulanmış bir tanık raporu satılıyor (listede "fresh report" yazıyorsa). Küçük bir ücretle hemen alınır.
 - "task": salonun ŞU ANKİ durumunu görmek gerekiyor ve taze rapor yok. Kontratta görev açılır, insanlar gidip fotoğraf çeker. En pahalı ve en yavaş seçenek.
@@ -268,7 +268,7 @@ function checkTasks(ask: AskRec): void {
 // Sentezleyici
 // ------------------------------------------------------------------
 
-export const SYNTH_SYSTEM = `Sen "Oradaki Adam" ajanının cevap yazarısın. Kullanıcının sorusuna, SADECE verilen bulgulara dayanarak kısa bir İNGİLİZCE cevap yaz.
+export const SYNTH_SYSTEM = `Sen "BeenThere" ajanının cevap yazarısın. Kullanıcının sorusuna, SADECE verilen bulgulara dayanarak kısa bir İNGİLİZCE cevap yaz.
 - En fazla 2-3 cümle. Önce net bir tavsiye, sonra gerekçe (örnek: "Don't go, it's packed. The schedule says no classes, but witnesses photographed a full room 2 minutes ago.").
 - Takvim ile tanık fotoğrafı çelişirse tanığa güven: takvim eski bilgidir, tanık şu anı gösterir.
 - Bulgularda olmayan bir şeyi uydurma. Bir konu için bilgi yoksa bunu açıkça söyle.

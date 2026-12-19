@@ -1,8 +1,10 @@
-# Oradaki Adam
+# BeenThere
 
-**AI geçmişi bilir. Şimdiyi bilemez.**
+**AI knows the past. We know the present.** · AI geçmişi bilir. Şimdiyi bilemez.
 
-Oradaki Adam, fiziksel dünyanın "şu an" bilgisi için Monad üzerinde çalışan bir doğrulama piyasası.
+*(Proje adı hackathon sırasında "Oradaki Adam"dan BeenThere'e değişti; kontrat ve kod içi adlar `OradakiAdam` olarak kaldı.)*
+
+BeenThere, fiziksel dünyanın "şu an" bilgisi için Monad üzerinde çalışan bir doğrulama piyasası.
 
 - AI ajanları canlı bilgi satın alıyor ("Erciyes yolu şu an buzlu mu?").
 - Yakındaki tanıklar **teminat** yatırıp görevi kabul ediyor ve uygulama içi kamerayla fotoğraflı rapor gönderiyor.
